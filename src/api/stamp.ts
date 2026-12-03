@@ -1,6 +1,7 @@
 import { BatchId } from '@ethersphere/core-sdk'
 import type {
   BeeRequestOptions,
+  FeePriority,
   NumberString,
   PostageBatch,
   PostageBatchBuckets,
@@ -28,11 +29,16 @@ export async function createPostageBatch(
   label?: string,
   gasPrice?: string,
   immutableFlag?: boolean,
+  feePriority?: FeePriority,
 ): Promise<BatchId> {
   const headers: Record<string, string> = {}
 
   if (gasPrice) {
     headers['gas-price'] = gasPrice
+  }
+
+  if (feePriority) {
+    headers['fee-priority'] = feePriority
   }
 
   if (immutableFlag !== undefined) {
