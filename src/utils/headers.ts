@@ -1,6 +1,6 @@
 import { BatchId, PublicKey, Reference } from '@ethersphere/core-sdk'
 import { z } from 'zod'
-import { EnvelopeWithBatchId, FileHeaders } from '../types/index.js'
+import { EnvelopeWithBatchId, FileHeaders, FileInformation } from '../types/index.js'
 import { BeeError } from './error.js'
 import { convertEnvelopeToMarshaledStamp } from './stamps.js'
 
@@ -13,6 +13,16 @@ export function readFileHeaders(headers: Record<string, string>): FileHeaders {
     name,
     tagUid,
     contentType,
+  }
+}
+
+export function readFileInformation(headers: Record<string, string>): FileInformation {
+  const disposition = headers['content-disposition']
+
+  return {
+    contentLength: parseInt(headers['content-length']),
+    contentType: headers['content-type'] || undefined,
+    name: disposition ? readContentDispositionFilename(disposition) : undefined,
   }
 }
 
