@@ -7,12 +7,13 @@ import {
   CollectionUploadOptions,
   DownloadOptions,
   FileData,
+  FileInformation,
   FileUploadOptions,
   UploadResult,
 } from '../types/index.js'
 import { UploadResultBody } from '../types/schema/upload.js'
 import { assertCollection } from '../utils/collection.js'
-import { prepareRequestHeaders, readFileHeaders } from '../utils/headers.js'
+import { prepareRequestHeaders, readFileHeaders, readFileInformation } from '../utils/headers.js'
 import { http } from '../utils/http.js'
 import { ResourceLocator } from '../utils/resource-locator.js'
 import { uploadTar } from '../utils/tar-uploader.js'
@@ -76,6 +77,22 @@ export async function downloadFile(
   }
 
   return file
+}
+
+export async function probeFile(
+  requestOptions: BeeRequestOptions,
+  resource: ResourceLocator,
+  path = '',
+  options?: DownloadOptions,
+): Promise<FileInformation> {
+  const response = await http<void>(requestOptions, {
+    method: 'head',
+    responseType: 'json',
+    url: `${bzzEndpoint}/${resource}/${path}`,
+    headers: prepareRequestHeaders(null, options),
+  })
+
+  return readFileInformation(response.headers as Record<string, string>)
 }
 
 export async function downloadFileReadable(

@@ -113,4 +113,5 @@ export const TransactionOptionsSchema = z.object({
 export const AllTagsOptionsSchema = z.object({
   limit: z.number().int().min(TAGS_LIMIT_MIN).max(TAGS_LIMIT_MAX).optional(),
   offset: z.number().int().min(0).optional(),
+  after: z.number().int().min(0).optional(),
 })
