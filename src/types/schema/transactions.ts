@@ -25,3 +25,9 @@ export const GetTransactionResponse = TransactionInfoSchema
 export const TransactionHashResponse = z.object({
   transactionHash: z.string().transform(s => new TransactionId(s)),
 })
+
+export const TransactionResendResponse = z.object({
+  transactionHash: z.string().transform(s => new TransactionId(s)),
+  nonce: z.number(),
+  previousTransactionHashes: z.array(z.string().transform(s => new TransactionId(s))),
+})

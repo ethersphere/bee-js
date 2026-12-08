@@ -682,6 +682,17 @@ export interface TransactionInfo {
   feePriority?: FeePriority
 }
 
+export interface TransactionResendOptions {
+  gasFeeBumpPercent?: number
+  gasPrice?: NumberString | string | bigint
+}
+
+export interface TransactionResendResult {
+  transactionHash: TransactionId
+  nonce: number
+  previousTransactionHashes: TransactionId[]
+}
+
 /**
  * Options for creation of postage batch
  */
