@@ -18,6 +18,7 @@ import type { FeedPayloadResult, FeedReferenceResult, FeedUpdateOptions } from '
 import { Duration } from '../utils/duration.js'
 import type { BeeError } from '../utils/error.js'
 import { Size } from '../utils/size.js'
+import type { FeePriority } from './debug.js'
 
 export * from './debug.js'
 
@@ -678,6 +679,7 @@ export interface TransactionInfo {
   created: string
   description: string
   value: string
+  feePriority?: FeePriority
 }
 
 export interface TransactionResendOptions {
@@ -704,6 +706,8 @@ export interface PostageBatchOptions {
    * Sets gas price in Wei for the transaction that creates the postage batch
    */
   gasPrice?: NumberString | string | bigint
+
+  feePriority?: FeePriority
 
   /**
    * Controls whether data can be overwritten that was uploaded with this postage batch.

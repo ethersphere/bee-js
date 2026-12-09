@@ -1,6 +1,7 @@
 import { TransactionId } from '@ethersphere/core-sdk'
 import { z } from 'zod'
 import { asNumberString } from '../../utils/type.js'
+import { FEE_PRIORITIES } from '../debug.js'
 
 const TransactionInfoSchema = z.object({
   transactionHash: z.string().transform(s => new TransactionId(s)),
@@ -12,6 +13,7 @@ const TransactionInfoSchema = z.object({
   created: z.string(),
   description: z.string(),
   value: z.string().transform(s => asNumberString(s, { name: 'value' })),
+  feePriority: z.enum(FEE_PRIORITIES).optional(),
 })
 
 export const GetAllTransactionsResponse = z.object({
