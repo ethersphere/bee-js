@@ -1,6 +1,6 @@
 import { PublicKey, Reference } from '@ethersphere/core-sdk'
 import { z } from 'zod'
-import { TAGS_LIMIT_MAX, TAGS_LIMIT_MIN, type NumberString } from '../types/index.js'
+import { FEE_PRIORITIES, TAGS_LIMIT_MAX, TAGS_LIMIT_MIN, type NumberString } from '../types/index.js'
 
 export { HexStringSchema } from './hex-schema.js'
 
@@ -99,6 +99,7 @@ export const GsocSubscribeOptionsSchema = z.object({
 
 export const PostageBatchOptionsSchema = z.object({
   gasPrice: integerStringField.optional(),
+  feePriority: z.enum(FEE_PRIORITIES).optional(),
   immutableFlag: z.boolean().optional(),
   label: z.string().optional(),
   waitForUsable: z.boolean().optional(),
@@ -108,6 +109,7 @@ export const PostageBatchOptionsSchema = z.object({
 export const TransactionOptionsSchema = z.object({
   gasLimit: nonNegativeIntegerStringField.optional(),
   gasPrice: nonNegativeIntegerStringField.optional(),
+  feePriority: z.enum(FEE_PRIORITIES).optional(),
 })
 
 export const AllTagsOptionsSchema = z.object({

@@ -154,6 +154,10 @@ export function prepareRequestHeaders(
     headers['gas-limit'] = String(options.gasLimit)
   }
 
+  if (options.feePriority) {
+    headers['fee-priority'] = String(options.feePriority)
+  }
+
   return headers
 }
 
