@@ -72,6 +72,7 @@ export class Stamp {
       options?.label,
       options?.gasPrice?.toString(),
       options?.immutableFlag,
+      options?.feePriority,
     )
 
     if (options?.waitForUsable !== false) {
