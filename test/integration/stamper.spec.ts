@@ -1,5 +1,5 @@
 import { Strings, Types } from '../../vendor/cafe-utility'
-import { Bytes, ChunkEntry, ChunkSplitter, Stamper } from '@ethersphere/core-sdk'
+import { Bytes, ChunkSplitter, Stamper } from '@ethersphere/core-sdk'
 import { makeBee } from '../utils'
 
 test('Stamper utilization state', async () => {
@@ -15,20 +15,13 @@ test('Stamper utilization state', async () => {
     `Hello, client side stamper! This is a unique test payload: ${Strings.randomAlphanumeric(32)}`,
   )
 
-  // ChunkSplitter's onBatch only sees chunks once they're referenced by a
-  // parent - the root chunk returned by finalize() is uploaded separately below.
-  const onBatch = async (batch: ChunkEntry[]): Promise<ChunkEntry[]> => {
-    for (const { chunk } of batch) {
-      await bee.chunk.upload(stamper.stamp(chunk.hash().toUint8Array()), chunk.build())
-    }
-
-    return []
-  }
-
-  const tree = new ChunkSplitter(onBatch)
+  const tree = new ChunkSplitter({
+    onChunk: async ({ address, data }) => {
+      await bee.chunk.upload(stamper.stamp(address.toUint8Array()), data)
+    },
+  })
   await tree.append(payload.toUint8Array())
-  const rootChunk = await tree.finalize()
-  await bee.chunk.upload(stamper.stamp(rootChunk.hash().toUint8Array()), rootChunk.build())
+  const address = await tree.finalize()
 
   const state = stamper.getState()
   expect(state).toHaveLength(65536)
@@ -41,9 +34,9 @@ test('Stamper utilization state', async () => {
     17,
   )
 
-  nextStamper.stamp(rootChunk.hash().toUint8Array())
-  expect(() => nextStamper.stamp(rootChunk.hash().toUint8Array())).toThrow('Stamper#stamp bucket is full')
+  nextStamper.stamp(address.toUint8Array())
+  expect(() => nextStamper.stamp(address.toUint8Array())).toThrow('Stamper#stamp bucket is full')
 
-  const data = await bee.data.download(rootChunk.hash())
+  const data = await bee.data.download(address)
   expect(data.toUtf8()).toEqual(payload.toUtf8())
 })
