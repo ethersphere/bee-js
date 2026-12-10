@@ -6,7 +6,7 @@ import { totalChunks } from './chunk-size.js'
 import { makeFilePath } from './collection.js'
 import { mimes } from './mime.js'
 import { UploadProgress } from './upload-progress.js'
-import { BatchId, ChunkBuilder, ChunkEntry, ChunkSplitter, Reference } from '@ethersphere/core-sdk'
+import { BatchId, ChunkSplitter, Reference, SplitChunk } from '@ethersphere/core-sdk'
 
 export async function hashDirectory(_dir: string) {
   throw new Error('Hashing directories is not supported in browsers!')
@@ -45,12 +45,12 @@ export async function streamFiles(
   }
   postageBatchId = new BatchId(postageBatchId)
 
-  async function uploadAndTrack(chunk: { build: () => Uint8Array }) {
+  async function uploadAndTrack({ data }: SplitChunk) {
     if (signal?.aborted) {
       return
     }
     try {
-      await bee.chunk.upload(postageBatchId, chunk.build(), options, requestOptions)
+      await bee.chunk.upload(postageBatchId, data, options, requestOptions)
       onUploadProgress?.({ total, processed: ++processed })
     } catch (err) {
       if (signal?.aborted) {
@@ -60,12 +60,8 @@ export async function streamFiles(
     }
   }
 
-  async function onBatch(batch: ChunkEntry[]): Promise<ChunkEntry[]> {
-    for (const { chunk } of batch) {
-      await queue.enqueue(async () => uploadAndTrack(chunk))
-    }
-
-    return []
+  async function onChunk(chunk: SplitChunk) {
+    await queue.enqueue(async () => uploadAndTrack(chunk))
   }
   const mantaray = new MantarayNode()
   for (const file of files) {
@@ -73,8 +69,8 @@ export async function streamFiles(
       throw new Error('Request aborted')
     }
 
-    const rootChunk = await new Promise<ChunkBuilder>((resolve, reject) => {
-      const tree = new ChunkSplitter(onBatch)
+    const address = await new Promise<Reference>((resolve, reject) => {
+      const tree = new ChunkSplitter({ onChunk })
 
       let offset = 0
 
@@ -92,12 +88,7 @@ export async function streamFiles(
         }
 
         if (offset >= file.size) {
-          // ChunkSplitter's onBatch only sees chunks once they're referenced
-          // by a parent - the root chunk returned by finalize() is never
-          // passed to it, so it has to be uploaded here explicitly.
-          const rootChunk = await tree.finalize()
-          await queue.enqueue(async () => uploadAndTrack(rootChunk))
-          resolve(rootChunk)
+          resolve(await tree.finalize())
 
           return
         }
@@ -125,7 +116,7 @@ export async function streamFiles(
     })
     await queue.drain()
     const { filename, extension } = parseFilename(file.name)
-    mantaray.addFork(makeFilePath(file), rootChunk.hash(), {
+    mantaray.addFork(makeFilePath(file), address, {
       'Content-Type': maybeEnrichMime(mimes[extension.toLowerCase()] || 'application/octet-stream'),
       Filename: filename,
     })

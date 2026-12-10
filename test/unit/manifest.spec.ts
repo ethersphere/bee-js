@@ -1,4 +1,4 @@
-import { Bytes, ChunkBuilder, hexToUint8Array, Reference } from '@ethersphere/core-sdk'
+import { Bytes, hexToUint8Array, Reference } from '@ethersphere/core-sdk'
 import { Bee, MantarayNode } from '../../src'
 import { arbitraryReference } from '../utils'
 
@@ -119,8 +119,8 @@ test('MantarayNode loadRecursively makes nested forks removable', async () => {
   original.addFork('README.md', arbitraryReference())
   original.addFork('utils/a.ts', arbitraryReference())
   original.addFork('utils/b.ts', arbitraryReference())
-  const { reference } = await original.core.saveRecursively(async (chunk: ChunkBuilder) => {
-    store.set(chunk.hash().toHex(), chunk.build().slice(8))
+  const { reference } = await original.core.saveRecursively(async ({ address, data }) => {
+    store.set(address.toHex(), data.slice(8))
   })
 
   const node = await MantarayNode.unmarshal(bee, reference)

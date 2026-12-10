@@ -7,13 +7,13 @@ import { totalChunks } from './chunk-size.js'
 import { makeCollectionFromFS } from './collection.node.js'
 import { mimes } from './mime.js'
 import { UploadProgress } from './upload-progress.js'
-import { BatchId, ChunkEntry, ChunkSplitter } from '@ethersphere/core-sdk'
+import { BatchId, ChunkSplitter, SplitChunk } from '@ethersphere/core-sdk'
 
 export async function hashDirectory(dir: string) {
   const files = await makeCollectionFromFS(dir)
   const mantaray = new MantarayNode()
   for (const file of files) {
-    const tree = new ChunkSplitter(ChunkSplitter.NOOP)
+    const tree = new ChunkSplitter()
 
     if (!file.fsPath) {
       throw Error('File does not have fsPath, which should never happen in node. Please report this issue.')
@@ -22,9 +22,9 @@ export async function hashDirectory(dir: string) {
     for await (const data of readStream) {
       await tree.append(data)
     }
-    const rootChunk = await tree.finalize()
+    const address = await tree.finalize()
     const { filename, extension } = parseFilename(file.path)
-    mantaray.addFork(file.path, rootChunk.hash(), {
+    mantaray.addFork(file.path, address, {
       'Content-Type': maybeEnrichMime(mimes[extension.toLowerCase()] || 'application/octet-stream'),
       Filename: filename,
     })
@@ -52,17 +52,13 @@ export async function streamDirectory(
 
   let hasIndexHtml = false
 
-  async function uploadAndTrack(chunk: { build: () => Uint8Array }) {
-    await bee.chunk.upload(postageBatchId, chunk.build(), options, requestOptions)
+  async function uploadAndTrack({ data }: SplitChunk) {
+    await bee.chunk.upload(postageBatchId, data, options, requestOptions)
     onUploadProgress?.({ total, processed: ++processed })
   }
 
-  async function onBatch(batch: ChunkEntry[]): Promise<ChunkEntry[]> {
-    for (const { chunk } of batch) {
-      await queue.enqueue(async () => uploadAndTrack(chunk))
-    }
-
-    return []
+  async function onChunk(chunk: SplitChunk) {
+    await queue.enqueue(async () => uploadAndTrack(chunk))
   }
   const mantaray = new MantarayNode()
   for (const file of files) {
@@ -71,18 +67,14 @@ export async function streamDirectory(
     }
     const readStream = createReadStream(file.fsPath)
 
-    const tree = new ChunkSplitter(onBatch)
+    const tree = new ChunkSplitter({ onChunk })
     for await (const data of readStream) {
       await tree.append(data)
     }
-    // ChunkSplitter's onBatch only sees chunks once they're referenced by a
-    // parent - the root chunk returned by finalize() is never passed to it,
-    // so it has to be uploaded here explicitly.
-    const rootChunk = await tree.finalize()
-    await queue.enqueue(async () => uploadAndTrack(rootChunk))
+    const address = await tree.finalize()
     await queue.drain()
     const { filename, extension } = parseFilename(file.path)
-    mantaray.addFork(file.path, rootChunk.hash(), {
+    mantaray.addFork(file.path, address, {
       'Content-Type': maybeEnrichMime(mimes[extension.toLowerCase()] || 'application/octet-stream'),
       Filename: filename,
     })
