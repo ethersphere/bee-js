@@ -1,5 +1,5 @@
 import { BatchId, Bytes, Reference } from '@ethersphere/core-sdk'
-import { Optional } from 'cafe-utility'
+import { Optional } from '../utils/optional.js'
 import { Readable } from 'stream'
 import {
   BeeRequestOptions,
@@ -7,16 +7,17 @@ import {
   CollectionUploadOptions,
   DownloadOptions,
   FileData,
+  FileInformation,
   FileUploadOptions,
   UploadResult,
-} from '../types'
-import { UploadResultBody } from '../types/schema/upload'
-import { assertCollection } from '../utils/collection'
-import { prepareRequestHeaders, readFileHeaders } from '../utils/headers'
-import { http } from '../utils/http'
-import { ResourceLocator } from '../utils/resource-locator'
-import { uploadTar } from '../utils/tar-uploader'
-import { isReadable, makeTagUid } from '../utils/type'
+} from '../types/index.js'
+import { UploadResultBody } from '../types/schema/upload.js'
+import { assertCollection } from '../utils/collection.js'
+import { prepareRequestHeaders, readFileHeaders, readFileInformation } from '../utils/headers.js'
+import { http } from '../utils/http.js'
+import { ResourceLocator } from '../utils/resource-locator.js'
+import { uploadTar } from '../utils/tar-uploader.js'
+import { isReadable, makeTagUid } from '../utils/type.js'
 
 const bzzEndpoint = 'bzz'
 
@@ -76,6 +77,22 @@ export async function downloadFile(
   }
 
   return file
+}
+
+export async function probeFile(
+  requestOptions: BeeRequestOptions,
+  resource: ResourceLocator,
+  path = '',
+  options?: DownloadOptions,
+): Promise<FileInformation> {
+  const response = await http<void>(requestOptions, {
+    method: 'head',
+    responseType: 'json',
+    url: `${bzzEndpoint}/${resource}/${path}`,
+    headers: prepareRequestHeaders(null, options),
+  })
+
+  return readFileInformation(response.headers as Record<string, string>)
 }
 
 export async function downloadFileReadable(

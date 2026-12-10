@@ -1,13 +1,20 @@
 import { BatchId } from '@ethersphere/core-sdk'
-import type { BeeRequestOptions, NumberString, PostageBatch, PostageBatchBuckets, RedundancyLevel } from '../types'
+import type {
+  BeeRequestOptions,
+  FeePriority,
+  NumberString,
+  PostageBatch,
+  PostageBatchBuckets,
+  RedundancyLevel,
+} from '../types/index.js'
 import {
   BatchIdResponse,
   GetAllPostageBatchesResponse,
   GetPostageBatchBucketsResponse,
   GetPostageBatchResponse,
-} from '../types/schema/stamps'
-import { http } from '../utils/http'
-import { mapPostageBatch } from '../utils/stamps'
+} from '../types/schema/stamps.js'
+import { http } from '../utils/http.js'
+import { mapPostageBatch } from '../utils/stamps.js'
 
 const STAMPS_ENDPOINT = 'stamps'
 
@@ -22,11 +29,16 @@ export async function createPostageBatch(
   label?: string,
   gasPrice?: string,
   immutableFlag?: boolean,
+  feePriority?: FeePriority,
 ): Promise<BatchId> {
   const headers: Record<string, string> = {}
 
   if (gasPrice) {
     headers['gas-price'] = gasPrice
+  }
+
+  if (feePriority) {
+    headers['fee-priority'] = feePriority
   }
 
   if (immutableFlag !== undefined) {

@@ -1,12 +1,19 @@
 import { BatchId, Bytes, Reference } from '@ethersphere/core-sdk'
 import { Readable } from 'stream'
-import type { BeeRequestOptions, DownloadOptions, FileData, FileUploadOptions, UploadResult } from '../types'
-import { fileArrayBuffer, isFile } from '../utils/file'
-import { ResourceLocator } from '../utils/resource-locator'
-import { DownloadOptionsSchema, FileUploadOptionsSchema } from '../utils/schema'
-import { assertFileData } from '../utils/type'
-import * as api from '../api/bzz'
-import type { BeeContext } from './context'
+import type {
+  BeeRequestOptions,
+  DownloadOptions,
+  FileData,
+  FileInformation,
+  FileUploadOptions,
+  UploadResult,
+} from '../types/index.js'
+import { fileArrayBuffer, isFile } from '../utils/file.js'
+import { ResourceLocator } from '../utils/resource-locator.js'
+import { DownloadOptionsSchema, FileUploadOptionsSchema } from '../utils/schema.js'
+import { assertFileData } from '../utils/type.js'
+import * as api from '../api/bzz.js'
+import type { BeeContext } from './context.js'
 
 /**
  * Single-file operations backed by the `/bzz` endpoint.
@@ -82,6 +89,25 @@ export class File {
     }
 
     return api.downloadFile(
+      this.context.getRequestOptionsForCall(requestOptions),
+      new ResourceLocator(resource),
+      path,
+      options,
+    )
+  }
+
+  /** Fetches a file's size, type and name without downloading it, through `HEAD /bzz/{reference}/{path}`. */
+  async probe(
+    resource: Reference | Uint8Array | string,
+    path = '',
+    options?: DownloadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<FileInformation> {
+    if (options) {
+      options = DownloadOptionsSchema.parse(options)
+    }
+
+    return api.probeFile(
       this.context.getRequestOptionsForCall(requestOptions),
       new ResourceLocator(resource),
       path,

@@ -1,6 +1,6 @@
 import { EthAddress, PeerAddress, PublicKey, TransactionId } from '@ethersphere/core-sdk'
-import { BZZ, DAI } from '../utils/tokens'
-import { NumberString } from './index'
+import { BZZ, DAI } from '../utils/tokens.js'
+import { NumberString } from './index.js'
 
 export interface Settlements {
   peer: string
@@ -36,6 +36,10 @@ export interface ChequebookBalanceResponse {
   availableBalance: BZZ
 }
 
+export const FEE_PRIORITIES = ['low', 'market', 'aggressive'] as const
+
+export type FeePriority = (typeof FEE_PRIORITIES)[number]
+
 export interface TransactionOptions {
   /**
    * Gas price for the cashout transaction in WEI
@@ -46,6 +50,8 @@ export interface TransactionOptions {
    * Gas limit for the cashout transaction in WEI
    */
   gasLimit?: NumberString | string | bigint
+
+  feePriority?: FeePriority
 }
 
 export interface CashoutResult {

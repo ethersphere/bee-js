@@ -11,15 +11,16 @@ import {
   Topic,
   TransactionId,
 } from '@ethersphere/core-sdk'
-import { Optional } from 'cafe-utility'
-import type { SingleOwnerChunk } from '../chunk/soc'
-import type { FeedUploadOptions } from '../feed'
-import type { FeedPayloadResult, FeedReferenceResult, FeedUpdateOptions } from '../api/feed'
-import { Duration } from '../utils/duration'
-import type { BeeError } from '../utils/error'
-import { Size } from '../utils/size'
+import { Optional } from '../utils/optional.js'
+import type { SingleOwnerChunk } from '../chunk/soc.js'
+import type { FeedUploadOptions } from '../feed/index.js'
+import type { FeedPayloadResult, FeedReferenceResult, FeedUpdateOptions } from '../api/feed.js'
+import { Duration } from '../utils/duration.js'
+import type { BeeError } from '../utils/error.js'
+import { Size } from '../utils/size.js'
+import type { FeePriority } from './debug.js'
 
-export * from './debug'
+export * from './debug.js'
 
 export const SECTION_SIZE = 32
 export const BRANCHES = 128
@@ -310,6 +311,7 @@ export interface Tag {
 export interface AllTagsOptions {
   limit?: number
   offset?: number
+  after?: number
 }
 
 export interface FileHeaders {
@@ -328,6 +330,11 @@ export interface Pin {
 
 export interface ReferenceInformation {
   contentLength: number
+}
+
+export interface FileInformation extends ReferenceInformation {
+  name?: string
+  contentType?: string
 }
 
 /**
@@ -408,15 +415,25 @@ export interface BpsMessage {
   readonly payload: Bytes
 }
 
+export enum BpsCloseCode {
+  NodeShuttingDown = 1001,
+  FrameTooLarge = 1009,
+  InvalidSoc = 4001,
+  InvalidMessage = 4002,
+  BrokerGone = 4003,
+  EndOfStream = 4004,
+  AuthTimeout = 4005,
+}
+
 export interface BpsCloseEvent {
-  readonly code: number
+  readonly code: BpsCloseCode | number
   readonly reason: string
-  /** True when the owner ended the channel (close code 4004); do not resubscribe. */
+  /** True when the principal ended the channel (`BpsCloseCode.EndOfStream`); do not resubscribe. */
   readonly ended: boolean
 }
 
 export interface BpsSubscription {
-  readonly owner: EthAddress
+  readonly principal: EthAddress
   readonly topic: Topic
   /** Pass as `position` to a later subscription to resume where this one stopped. */
   readonly position: BpsPosition
@@ -424,9 +441,10 @@ export interface BpsSubscription {
 }
 
 export interface BpsPublisher {
-  readonly owner: EthAddress
+  readonly principal: EthAddress
   readonly topic: Topic
-  readonly identity: EthAddress
+  /** The signer's address: the principal, or a rostered seat. */
+  readonly owner: EthAddress
   readonly challenge: Bytes
   readonly position: BpsPosition
   /** Persist and pass back as `index` when reconnecting: indexes must never be reused. */
@@ -447,8 +465,8 @@ export interface BpsMessageHandler<S = BpsSubscription> {
 
 export interface BpsSubscribeOptions {
   broker: PeerAddress | Uint8Array | string
-  /** Defaults to a random address; must not be the owner. */
-  identity?: EthAddress | Uint8Array | string
+  /** Omit to only listen; must not be the principal. A rostered seat may later publish on the same stream. */
+  owner?: EthAddress | Uint8Array | string
   position?: BpsPosition
   /** Re-verify every chunk's signature locally instead of trusting the node. */
   verify?: boolean
@@ -456,11 +474,11 @@ export interface BpsSubscribeOptions {
 
 export interface BpsPublishOptions {
   broker: PeerAddress | Uint8Array | string
-  /** Defaults to the Bee instance signer; its address is the publishing identity. */
+  /** Defaults to the Bee instance signer; its address is the stream's owner. */
   signer?: PrivateKey | Uint8Array | string
   index?: bigint
   rosterIndex?: bigint
-  /** Owner only: the current roster, re-published right after authenticating. */
+  /** Principal only: the current roster, re-published right after authenticating. */
   roster?: (EthAddress | Uint8Array | string)[]
   /** Resends the AUTH at this interval (ms) so the broker keeps an idle channel alive. */
   heartbeat?: number
@@ -667,6 +685,18 @@ export interface TransactionInfo {
   created: string
   description: string
   value: string
+  feePriority?: FeePriority
+}
+
+export interface TransactionResendOptions {
+  gasFeeBumpPercent?: number
+  gasPrice?: NumberString | string | bigint
+}
+
+export interface TransactionResendResult {
+  transactionHash: TransactionId
+  nonce: number
+  previousTransactionHashes: TransactionId[]
 }
 
 /**
@@ -682,6 +712,8 @@ export interface PostageBatchOptions {
    * Sets gas price in Wei for the transaction that creates the postage batch
    */
   gasPrice?: NumberString | string | bigint
+
+  feePriority?: FeePriority
 
   /**
    * Controls whether data can be overwritten that was uploaded with this postage batch.

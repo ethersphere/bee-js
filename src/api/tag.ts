@@ -1,7 +1,7 @@
 import { Reference } from '@ethersphere/core-sdk'
-import type { AllTagsOptions, BeeRequestOptions, Tag as TagData } from '../types'
-import { GetAllTagsResponse, TagSchema } from '../types/schema/tag'
-import { http } from '../utils/http'
+import type { AllTagsOptions, BeeRequestOptions, Tag as TagData } from '../types/index.js'
+import { GetAllTagsResponse, TagSchema } from '../types/schema/tag.js'
+import { http } from '../utils/http.js'
 
 const endpoint = 'tags'
 
@@ -20,7 +20,7 @@ export async function createTag(requestOptions: BeeRequestOptions): Promise<TagD
 export async function getAllTags(requestOptions: BeeRequestOptions, options?: AllTagsOptions): Promise<TagData[]> {
   const response = await http<unknown>(requestOptions, {
     url: endpoint,
-    params: { offset: options?.offset, limit: options?.limit },
+    params: { offset: options?.offset, limit: options?.limit, after: options?.after },
     responseType: 'json',
   })
 
