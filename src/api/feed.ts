@@ -28,7 +28,7 @@ export interface FeedUpdateOptions {
   hasTimestamp?: boolean
 }
 
-interface FeedUpdateHeaders {
+export interface FeedUpdateHeaders {
   /**
    * The current feed's index
    */
