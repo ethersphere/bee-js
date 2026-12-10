@@ -1,5 +1,7 @@
-* @ethersphere/js @darkobas2 @crtahlin
+# Default owners
+*             @slapec93 @Cafe137
 
-# Workflows, release configuration and packaging
-/.github/   @ethersphere/release-reviewers
-/CODEOWNERS @ethersphere/release-reviewers
+# CI, release and build files: release reviewers or this repo's owners
+/.github/     @ethersphere/release-reviewers @slapec93 @Cafe137
+/CODEOWNERS   @ethersphere/release-reviewers @slapec93 @Cafe137
+Dockerfile*   @ethersphere/release-reviewers @slapec93 @Cafe137
