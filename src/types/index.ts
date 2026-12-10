@@ -311,6 +311,7 @@ export interface Tag {
 export interface AllTagsOptions {
   limit?: number
   offset?: number
+  after?: number
 }
 
 export interface FileHeaders {
@@ -329,6 +330,11 @@ export interface Pin {
 
 export interface ReferenceInformation {
   contentLength: number
+}
+
+export interface FileInformation extends ReferenceInformation {
+  name?: string
+  contentType?: string
 }
 
 /**
