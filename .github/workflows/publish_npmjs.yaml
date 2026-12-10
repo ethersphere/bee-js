@@ -101,8 +101,8 @@ jobs:
 
       - name: Publish stable release
         if: github.event_name == 'release'
-        run: npm publish --provenance --access public
+        run: npm install -g npm@11.21.3 && npm stage publish --provenance --access public
 
       - name: Publish upcoming snapshot
         if: github.event_name == 'push'
-        run: npm publish --provenance --access public --tag upcoming
+        run: npm install -g npm@11.21.3 && npm stage publish --provenance --access public --tag upcoming
