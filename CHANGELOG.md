@@ -1,6 +1,27 @@
 # Changelog
 
 
+## [14.0.0](https://github.com/ethersphere/bee-js/compare/v13.2.0...v14.0.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* upgrade @ethersphere/core-sdk to 2.0.0 ([#1315](https://github.com/ethersphere/bee-js/issues/1315))
+
+### Features
+
+* add resend with fee bump and gas price options ([#1309](https://github.com/ethersphere/bee-js/issues/1309)) ([9ca3826](https://github.com/ethersphere/bee-js/commit/9ca382602c215bcb9b97cf809662b0d25d393538))
+* add tag paging by uid and file probe ([#1311](https://github.com/ethersphere/bee-js/issues/1311)) ([ff6bb83](https://github.com/ethersphere/bee-js/commit/ff6bb83b94fa41868db68d7ff667bee2754d8046))
+* pubsub ([#1285](https://github.com/ethersphere/bee-js/issues/1285)) ([db70706](https://github.com/ethersphere/bee-js/commit/db70706798760d5eac0a56387c918899fc952808))
+* support fee priority on transaction options ([#1310](https://github.com/ethersphere/bee-js/issues/1310)) ([1b3af9e](https://github.com/ethersphere/bee-js/commit/1b3af9e848cc3f3ecc68ba041c6b48cec74cbead))
+* update pubsub implementation based on bee pr ([#1304](https://github.com/ethersphere/bee-js/issues/1304)) ([8b336cd](https://github.com/ethersphere/bee-js/commit/8b336cd10ceff7e82be7981809b9a2aee87ddfbb))
+* upgrade @ethersphere/core-sdk to 2.0.0 ([#1315](https://github.com/ethersphere/bee-js/issues/1315)) ([0500326](https://github.com/ethersphere/bee-js/commit/05003264851217ca98f32ba64db921c38d008de4))
+
+
+### Bug Fixes
+
+* export Optional and feed/postage types used in public signatures ([#1314](https://github.com/ethersphere/bee-js/issues/1314)) ([1098223](https://github.com/ethersphere/bee-js/commit/10982237aabea1cd16605faf89ed42739d02e981))
+
 ## [13.2.0](https://github.com/ethersphere/bee-js/compare/v13.1.0...v13.2.0) (2026-10-15)
 
 
