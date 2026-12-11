@@ -2,6 +2,8 @@ import { Optional } from '../utils/optional.js'
 import { Bee, BeeRequestOptions, DownloadOptions, UploadOptions, UploadResult } from '../index.js'
 import { FeedPayloadResult } from '../api/feed.js'
 import { BatchId, Bytes, MantarayNode as CoreMantarayNode, Reference } from '@ethersphere/core-sdk'
+import { ActReference } from '../utils/act-reference.js'
+import { BeeError } from '../utils/error.js'
 
 /**
  * Uploads `node` and every node beneath it, updating each `selfAddress` in
@@ -17,6 +19,12 @@ async function saveRecursively(
 ): Promise<UploadResult> {
   for (const fork of node.forks.values()) {
     const uploadResult = await saveRecursively(fork.node, bee, postageBatchId, options, requestOptions)
+
+    if (uploadResult.reference instanceof ActReference && !uploadResult.reference.isLegacy()) {
+      throw new BeeError(
+        'MantarayNode#saveRecursively: Bee returned a version 1 ACT reference, which does not fit in a manifest node',
+      )
+    }
 
     if (options?.act) {
       let historyAddress: Reference | undefined

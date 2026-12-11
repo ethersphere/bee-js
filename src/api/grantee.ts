@@ -3,6 +3,7 @@ import type { BeeRequestOptions, GetGranteesResult, GranteesResult } from '../ty
 import { GetGranteesBodyResponse, GranteesResultBodyResponse } from '../types/schema/grantee.js'
 import { prepareRequestHeaders } from '../utils/headers.js'
 import { http } from '../utils/http.js'
+import type { ActReference } from '../utils/act-reference.js'
 
 const granteeEndpoint = 'grantee'
 
@@ -31,7 +32,10 @@ export async function createGrantees(
 }
 
 /** Retrieves the grantees for a given reference. */
-export async function getGrantees(requestOptions: BeeRequestOptions, reference: Reference): Promise<GetGranteesResult> {
+export async function getGrantees(
+  requestOptions: BeeRequestOptions,
+  reference: ActReference,
+): Promise<GetGranteesResult> {
   const response = await http<unknown>(requestOptions, {
     method: 'get',
     url: `${granteeEndpoint}/${reference}`,
@@ -49,7 +53,7 @@ export async function getGrantees(requestOptions: BeeRequestOptions, reference: 
 export async function patchGrantees(
   requestOptions: BeeRequestOptions,
   batchId: BatchId,
-  reference: Reference,
+  reference: ActReference,
   history: Reference,
   publicKeys: { add: PublicKey[]; revoke: PublicKey[] },
 ): Promise<GranteesResult> {

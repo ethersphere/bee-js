@@ -11,6 +11,7 @@ import {
   Topic,
   TransactionId,
 } from '@ethersphere/core-sdk'
+import type { ActReference } from '../utils/act-reference.js'
 import { Optional } from '../utils/optional.js'
 import type { SingleOwnerChunk } from '../chunk/soc.js'
 import type { FeedUploadOptions } from '../feed/index.js'
@@ -93,7 +94,7 @@ export interface BeeOptions extends BeeRequestOptions {
 export interface GranteesResult {
   status: number
   statusText: string
-  ref: Reference
+  ref: ActReference
   historyref: Reference
 }
 
@@ -108,9 +109,9 @@ export interface GetGranteesResult {
  */
 export interface UploadResult {
   /**
-   * Reference of the uploaded data
+   * Reference of the uploaded data. ACT uploads return an {@link ActReference}.
    */
-  reference: Reference
+  reference: Reference | ActReference
 
   /**
    * Automatically created tag's UID.
@@ -121,6 +122,11 @@ export interface UploadResult {
    * History address of the uploaded data with ACT.
    */
   historyAddress: Optional<Reference>
+
+  /**
+   * True when Bee encrypted the upload although `encrypt` was not set, as it does for every ACT upload.
+   */
+  encryptionForced: boolean
 }
 
 export interface UploadOptions {

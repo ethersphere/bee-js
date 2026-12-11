@@ -1,6 +1,7 @@
 import { BatchId, PublicKey, Reference } from '@ethersphere/core-sdk'
 import * as api from '../api/grantee.js'
 import type { BeeRequestOptions, GetGranteesResult, GranteesResult } from '../types/index.js'
+import { ActReference } from '../utils/act-reference.js'
 import type { BeeContext } from './context.js'
 
 /**
@@ -36,10 +37,10 @@ export class Grantee {
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
   async get(
-    reference: Reference | Uint8Array | string,
+    reference: ActReference | Reference | Uint8Array | string,
     requestOptions?: BeeRequestOptions,
   ): Promise<GetGranteesResult> {
-    const ref = new Reference(reference)
+    const ref = new ActReference(reference)
 
     return api.getGrantees(this.context.getRequestOptionsForCall(requestOptions), ref)
   }
@@ -55,13 +56,13 @@ export class Grantee {
    */
   async patch(
     postageBatchId: BatchId | Uint8Array | string,
-    reference: Reference | Uint8Array | string,
+    reference: ActReference | Reference | Uint8Array | string,
     history: Reference | Uint8Array | string,
     grantees: { add?: PublicKey[] | Uint8Array[] | string[]; revoke?: PublicKey[] | Uint8Array[] | string[] },
     requestOptions?: BeeRequestOptions,
   ): Promise<GranteesResult> {
     const batchId = new BatchId(postageBatchId)
-    const ref = new Reference(reference)
+    const ref = new ActReference(reference)
     const historyRef = new Reference(history)
     const publicKeys = {
       add: grantees.add?.map(x => new PublicKey(x)) ?? [],

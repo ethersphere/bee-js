@@ -24,6 +24,7 @@ export type { FeedPayloadResult, FeedReferenceResult, FeedUpdateHeaders, FeedUpd
 export type { SingleOwnerChunk } from './chunk/soc.js'
 export type { FeedUploadOptions } from './feed/index.js'
 export { MantarayNode } from './manifest/manifest.js'
+export { ActReference } from './utils/act-reference.js'
 export { RollingFeedReader, RollingFeedWriter } from './modules/rolling-feed.js'
 export * from './types/index.js'
 export * from './utils/constants.js'

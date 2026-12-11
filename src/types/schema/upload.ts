@@ -1,6 +1,6 @@
-import { Reference } from '@ethersphere/core-sdk'
 import { z } from 'zod'
+import { toReferenceOrActReference } from '../../utils/act-reference.js'
 
 export const UploadResultBody = z.object({
-  reference: z.string().transform(s => new Reference(s)),
+  reference: z.string().transform(s => toReferenceOrActReference(s)),
 })

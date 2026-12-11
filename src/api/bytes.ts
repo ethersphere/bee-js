@@ -46,6 +46,7 @@ export async function upload(
     historyAddress: response.headers['swarm-act-history-address']
       ? Optional.of(new Reference(response.headers['swarm-act-history-address']))
       : Optional.empty(),
+    encryptionForced: response.headers['swarm-encryption-forced'] === 'true',
   }
 }
 
