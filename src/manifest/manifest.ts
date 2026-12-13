@@ -2,7 +2,7 @@ import { Optional } from '../utils/optional.js'
 import { Bee, BeeRequestOptions, DownloadOptions, UploadOptions, UploadResult } from '../index.js'
 import { FeedPayloadResult } from '../api/feed.js'
 import { BatchId, Bytes, MantarayNode as CoreMantarayNode, Reference } from '@ethersphere/core-sdk'
-import { ActReference } from '../utils/act-reference.js'
+import { ActReference, toReferenceOrActReference } from '../utils/act-reference.js'
 import { BeeError } from '../utils/error.js'
 
 /**
@@ -16,7 +16,7 @@ async function saveRecursively(
   postageBatchId: string | BatchId,
   options?: UploadOptions,
   requestOptions?: BeeRequestOptions,
-): Promise<UploadResult> {
+): Promise<UploadResult<Reference | ActReference>> {
   for (const fork of node.forks.values()) {
     const uploadResult = await saveRecursively(fork.node, bee, postageBatchId, options, requestOptions)
 
@@ -195,11 +195,11 @@ export class MantarayNode {
    */
   static async unmarshal(
     bee: Bee,
-    reference: Reference | Uint8Array | string,
+    reference: ActReference | Reference | Uint8Array | string,
     options?: DownloadOptions,
     requestOptions?: BeeRequestOptions,
   ): Promise<MantarayNode> {
-    reference = new Reference(reference)
+    reference = toReferenceOrActReference(reference)
     const data = (await bee.data.download(reference, options, requestOptions)).toUint8Array()
 
     return this.unmarshalFromData(data, reference.toUint8Array())
@@ -242,12 +242,30 @@ export class MantarayNode {
   /**
    * Saves the node and its children recursively.
    */
+  saveRecursively(
+    bee: Bee,
+    postageBatchId: string | BatchId,
+    options: UploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  saveRecursively(
+    bee: Bee,
+    postageBatchId: string | BatchId,
+    options?: UploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  saveRecursively(
+    bee: Bee,
+    postageBatchId: string | BatchId,
+    options?: UploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async saveRecursively(
     bee: Bee,
     postageBatchId: string | BatchId,
     options?: UploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<UploadResult> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     return saveRecursively(this.core, bee, postageBatchId, options, requestOptions)
   }
 

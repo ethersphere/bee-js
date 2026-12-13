@@ -1,3 +1,4 @@
+import { ActReference, toReferenceOrActReference } from '../utils/act-reference.js'
 import { BatchId, Bytes, Reference } from '@ethersphere/core-sdk'
 import { Readable } from 'stream'
 import type {
@@ -34,13 +35,34 @@ export class File {
    * @param options Additional options like tag, encryption, pinning, content-type and request options
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    data: string | Uint8Array | Readable | globalThis.File,
+    name: string | undefined,
+    options: FileUploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    data: string | Uint8Array | Readable | globalThis.File,
+    name?: string,
+    options?: FileUploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    data: string | Uint8Array | Readable | globalThis.File,
+    name?: string,
+    options?: FileUploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async upload(
     postageBatchId: BatchId | Uint8Array | string,
     data: string | Uint8Array | Readable | globalThis.File,
     name?: string,
     options?: FileUploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<UploadResult> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
     assertFileData(data)
 
@@ -79,7 +101,7 @@ export class File {
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
   async download(
-    resource: Reference | Uint8Array | string,
+    resource: ActReference | Reference | Uint8Array | string,
     path = '',
     options?: DownloadOptions,
     requestOptions?: BeeRequestOptions,
@@ -98,7 +120,7 @@ export class File {
 
   /** Fetches a file's size, type and name without downloading it, through `HEAD /bzz/{reference}/{path}`. */
   async probe(
-    resource: Reference | Uint8Array | string,
+    resource: ActReference | Reference | Uint8Array | string,
     path = '',
     options?: DownloadOptions,
     requestOptions?: BeeRequestOptions,
@@ -124,12 +146,12 @@ export class File {
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
   async downloadReadable(
-    reference: Reference | Uint8Array | string,
+    reference: ActReference | Reference | Uint8Array | string,
     path = '',
     options?: DownloadOptions,
     requestOptions?: BeeRequestOptions,
   ): Promise<FileData<ReadableStream<Uint8Array>>> {
-    const ref = new Reference(reference)
+    const ref = toReferenceOrActReference(reference)
 
     if (options) {
       options = DownloadOptionsSchema.parse(options)

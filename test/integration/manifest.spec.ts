@@ -84,7 +84,7 @@ test('Manifest feed resolver', async () => {
   const feedWriter = bee.feed.makeWriter(topic, privateKey)
   await feedWriter.upload(batch(), fileResult.reference)
 
-  const feedManifest = await bee.feed.createManifest(batch(), topic, owner)
+  const { reference: feedManifest } = await bee.feed.createManifest(batch(), topic, owner)
 
   const node = await MantarayNode.unmarshal(bee, feedManifest)
   await node.loadRecursively(bee)

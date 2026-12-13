@@ -1,3 +1,4 @@
+import { ActReference, toReferenceOrActReference } from '../utils/act-reference.js'
 import { BatchId, Bytes, Reference } from '@ethersphere/core-sdk'
 import { Readable } from 'stream'
 import * as bytes from '../api/bytes.js'
@@ -32,12 +33,30 @@ export class Data {
    * @param options        Additional options like tag, encryption, pinning, content-type and request options.
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    data: string | Uint8Array | Blob | Readable,
+    options: RedundantUploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    data: string | Uint8Array | Blob | Readable,
+    options?: RedundantUploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    data: string | Uint8Array | Blob | Readable,
+    options?: RedundantUploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async upload(
     postageBatchId: BatchId | Uint8Array | string,
     data: string | Uint8Array | Blob | Readable,
     options?: RedundantUploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<UploadResult> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
     assertData(data)
 
@@ -56,7 +75,7 @@ export class Data {
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
   async download(
-    resource: Reference | string | Uint8Array,
+    resource: ActReference | Reference | Uint8Array | string,
     options?: DownloadOptions,
     requestOptions?: BeeRequestOptions,
   ): Promise<Bytes> {
@@ -77,7 +96,7 @@ export class Data {
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
   async downloadReadable(
-    resource: Reference | Uint8Array | string,
+    resource: ActReference | Reference | Uint8Array | string,
     options?: DownloadOptions,
     requestOptions?: BeeRequestOptions,
   ): Promise<ReadableStream<Uint8Array>> {
@@ -99,10 +118,10 @@ export class Data {
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
   async probe(
-    reference: Reference | Uint8Array | string,
+    reference: ActReference | Reference | Uint8Array | string,
     requestOptions?: BeeRequestOptions,
   ): Promise<ReferenceInformation> {
-    const ref = new Reference(reference)
+    const ref = toReferenceOrActReference(reference)
 
     return bytes.head(this.context.getRequestOptionsForCall(requestOptions), ref)
   }

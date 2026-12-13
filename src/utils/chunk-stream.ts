@@ -1,3 +1,5 @@
+import type { Reference } from '@ethersphere/core-sdk'
+import type { ActReference } from './act-reference.js'
 import { AsyncQueue } from './async-queue.js'
 import { parseFilename } from './file.js'
 import { createReadStream } from 'fs'
@@ -40,7 +42,7 @@ export async function streamDirectory(
   onUploadProgress?: (progress: UploadProgress) => void,
   options?: CollectionUploadOptions,
   requestOptions?: BeeRequestOptions,
-) {
+): Promise<UploadResult<Reference | ActReference>> {
   const queue = new AsyncQueue(64, 64)
   let total = 0
   let processed = 0
@@ -117,6 +119,6 @@ export async function streamFiles(
   _onUploadProgress?: (progress: UploadProgress) => void,
   _options?: UploadOptions,
   _requestOptions?: BeeRequestOptions,
-): Promise<UploadResult> {
+): Promise<UploadResult<Reference | ActReference>> {
   throw new Error('Streaming files is not supported in Node.js')
 }

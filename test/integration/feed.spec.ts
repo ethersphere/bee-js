@@ -52,7 +52,7 @@ test('POST feed (manifest)', async () => {
   const privateKey = new PrivateKey(Strings.randomHex(64))
   const owner = privateKey.publicKey().address()
 
-  const manifest = await bee.feed.createManifest(batch(), NULL_TOPIC, owner)
+  const { reference: manifest } = await bee.feed.createManifest(batch(), NULL_TOPIC, owner)
 
   const response1 = await bee.file.upload(batch(), 'First update')
   const response2 = await bee.file.upload(batch(), 'Second update')

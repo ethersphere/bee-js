@@ -1,3 +1,4 @@
+import type { ActReference } from './act-reference.js'
 import { AsyncQueue } from './async-queue.js'
 import { parseFilename } from './file.js'
 import { Bee, BeeRequestOptions, NULL_ADDRESS, UploadOptions, UploadResult } from '../index.js'
@@ -30,7 +31,7 @@ export async function streamFiles(
   onUploadProgress?: (progress: UploadProgress) => void,
   options?: UploadOptions,
   requestOptions?: BeeRequestOptions,
-): Promise<UploadResult> {
+): Promise<UploadResult<Reference | ActReference>> {
   const signal = requestOptions?.signal
 
   if (signal?.aborted) {

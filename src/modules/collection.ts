@@ -1,4 +1,5 @@
-import { BatchId } from '@ethersphere/core-sdk'
+import type { ActReference } from '../utils/act-reference.js'
+import { BatchId, Reference } from '@ethersphere/core-sdk'
 import type { BeeRequestOptions, CollectionUploadOptions, UploadOptions, UploadResult } from '../types/index.js'
 import { Collection as CollectionData } from '../types/index.js'
 import {
@@ -29,12 +30,30 @@ export class Collection {
    * @param options Collection and request options
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    collection: CollectionData,
+    options: CollectionUploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    collection: CollectionData,
+    options?: CollectionUploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  upload(
+    postageBatchId: BatchId | Uint8Array | string,
+    collection: CollectionData,
+    options?: CollectionUploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async upload(
     postageBatchId: BatchId | Uint8Array | string,
     collection: CollectionData,
     options?: CollectionUploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<UploadResult> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
     assertCollection(collection)
 
@@ -53,12 +72,30 @@ export class Collection {
    * @param options Additional options like tag, encryption, pinning and request options
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  uploadFromFileList(
+    postageBatchId: BatchId | Uint8Array | string,
+    fileList: FileList | File[],
+    options: CollectionUploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  uploadFromFileList(
+    postageBatchId: BatchId | Uint8Array | string,
+    fileList: FileList | File[],
+    options?: CollectionUploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  uploadFromFileList(
+    postageBatchId: BatchId | Uint8Array | string,
+    fileList: FileList | File[],
+    options?: CollectionUploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async uploadFromFileList(
     postageBatchId: BatchId | Uint8Array | string,
     fileList: FileList | File[],
     options?: CollectionUploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<UploadResult> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
 
     if (options) {
@@ -80,12 +117,30 @@ export class Collection {
    * @param options Additional options like tag, encryption, pinning and request options
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  uploadFromDirectory(
+    postageBatchId: BatchId | Uint8Array | string,
+    dir: string,
+    options: CollectionUploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  uploadFromDirectory(
+    postageBatchId: BatchId | Uint8Array | string,
+    dir: string,
+    options?: CollectionUploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  uploadFromDirectory(
+    postageBatchId: BatchId | Uint8Array | string,
+    dir: string,
+    options?: CollectionUploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async uploadFromDirectory(
     postageBatchId: BatchId | Uint8Array | string,
     dir: string,
     options?: CollectionUploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<UploadResult> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
 
     if (options) {
@@ -109,13 +164,34 @@ export class Collection {
    * @param options
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  stream(
+    postageBatchId: BatchId | Uint8Array | string,
+    files: File[] | FileList,
+    onUploadProgress: ((progress: UploadProgress) => void) | undefined,
+    options: UploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  stream(
+    postageBatchId: BatchId | Uint8Array | string,
+    files: File[] | FileList,
+    onUploadProgress?: (progress: UploadProgress) => void,
+    options?: UploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  stream(
+    postageBatchId: BatchId | Uint8Array | string,
+    files: File[] | FileList,
+    onUploadProgress?: (progress: UploadProgress) => void,
+    options?: UploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async stream(
     postageBatchId: BatchId | Uint8Array | string,
     files: File[] | FileList,
     onUploadProgress?: (progress: UploadProgress) => void,
     options?: UploadOptions,
     requestOptions?: BeeRequestOptions,
-  ) {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
 
     return streamFilesImpl(
@@ -140,13 +216,34 @@ export class Collection {
    * @param options
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  streamFromDirectory(
+    postageBatchId: BatchId | Uint8Array | string,
+    dir: string,
+    onUploadProgress: ((progress: UploadProgress) => void) | undefined,
+    options: CollectionUploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  streamFromDirectory(
+    postageBatchId: BatchId | Uint8Array | string,
+    dir: string,
+    onUploadProgress?: (progress: UploadProgress) => void,
+    options?: CollectionUploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  streamFromDirectory(
+    postageBatchId: BatchId | Uint8Array | string,
+    dir: string,
+    onUploadProgress?: (progress: UploadProgress) => void,
+    options?: CollectionUploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async streamFromDirectory(
     postageBatchId: BatchId | Uint8Array | string,
     dir: string,
     onUploadProgress?: (progress: UploadProgress) => void,
     options?: CollectionUploadOptions,
     requestOptions?: BeeRequestOptions,
-  ) {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
 
     return streamDirectoryImpl(

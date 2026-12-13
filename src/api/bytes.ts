@@ -1,3 +1,4 @@
+import type { ActReference } from '../utils/act-reference.js'
 import { BatchId, Bytes, Reference } from '@ethersphere/core-sdk'
 import { Optional } from '../utils/optional.js'
 import { Readable } from 'stream'
@@ -8,7 +9,7 @@ import type {
   ReferenceInformation,
 } from '../types/index.js'
 import { UploadResult } from '../types/index.js'
-import { UploadResultBody } from '../types/schema/upload.js'
+import { parseUploadReference } from '../types/schema/upload.js'
 import { prepareRequestHeaders } from '../utils/headers.js'
 import { http } from '../utils/http.js'
 import { ResourceLocator } from '../utils/resource-locator.js'
@@ -26,7 +27,7 @@ export async function upload(
   data: string | Uint8Array | Blob | Readable,
   postageBatchId: BatchId,
   options?: RedundantUploadOptions,
-): Promise<UploadResult> {
+): Promise<UploadResult<Reference | ActReference>> {
   const response = await http<unknown>(requestOptions, {
     url: endpoint,
     method: 'post',
@@ -38,10 +39,10 @@ export async function upload(
     },
   })
 
-  const body = UploadResultBody.parse(response.data)
+  const reference = parseUploadReference(response.data, options?.act)
 
   return {
-    reference: body.reference,
+    reference,
     tagUid: response.headers['swarm-tag'] ? makeTagUid(response.headers['swarm-tag']) : undefined,
     historyAddress: response.headers['swarm-act-history-address']
       ? Optional.of(new Reference(response.headers['swarm-act-history-address']))
@@ -50,7 +51,10 @@ export async function upload(
   }
 }
 
-export async function head(requestOptions: BeeRequestOptions, reference: Reference): Promise<ReferenceInformation> {
+export async function head(
+  requestOptions: BeeRequestOptions,
+  reference: Reference | ActReference,
+): Promise<ReferenceInformation> {
   const response = await http<void>(requestOptions, {
     url: `${endpoint}/${reference}`,
     method: 'head',

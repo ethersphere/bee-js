@@ -1,3 +1,4 @@
+import type { ActReference } from '../utils/act-reference.js'
 import { BatchId, EthAddress, FeedIndex, PrivateKey, Reference, Topic } from '@ethersphere/core-sdk'
 import { getDeep } from '../utils/object.js'
 import { createFeedManifest, fetchLatestFeedUpdate } from '../api/feed.js'
@@ -5,7 +6,7 @@ import type { FeedPayloadResult } from '../api/feed.js'
 import { makeFeedReader, makeFeedWriter } from '../feed/index.js'
 import { areAllSequentialFeedsUpdateRetrievable } from '../feed/retrievable.js'
 import type { BeeRequestOptions, DownloadOptions, FeedReader, FeedWriter } from '../types/index.js'
-import { UploadOptions } from '../types/index.js'
+import { UploadOptions, UploadResult } from '../types/index.js'
 import { DownloadOptionsSchema, UploadOptionsSchema } from '../utils/schema.js'
 import type { BeeContext } from './context.js'
 
@@ -66,13 +67,34 @@ export class Feed {
    * @param options Options that affect the request behavior
    * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
    */
+  createManifest(
+    postageBatchId: BatchId | Uint8Array | string,
+    topic: Topic | Uint8Array | string,
+    owner: EthAddress | Uint8Array | string,
+    options: UploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  createManifest(
+    postageBatchId: BatchId | Uint8Array | string,
+    topic: Topic | Uint8Array | string,
+    owner: EthAddress | Uint8Array | string,
+    options?: UploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  createManifest(
+    postageBatchId: BatchId | Uint8Array | string,
+    topic: Topic | Uint8Array | string,
+    owner: EthAddress | Uint8Array | string,
+    options?: UploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async createManifest(
     postageBatchId: BatchId | Uint8Array | string,
     topic: Topic | Uint8Array | string,
     owner: EthAddress | Uint8Array | string,
     options?: UploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<Reference> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     const batchId = new BatchId(postageBatchId)
     const feedTopic = new Topic(topic)
     const feedOwner = new EthAddress(owner)

@@ -1,3 +1,4 @@
+import { ActReference } from '../utils/act-reference.js'
 import { Optional } from '../utils/optional.js'
 import { z } from 'zod'
 import {
@@ -30,7 +31,7 @@ import {
   probeFeed,
 } from '../api/feed.js'
 import { BeeRequestOptions, FeedReader, FeedWriter, UploadOptions, UploadResult } from '../types/index.js'
-import { BeeResponseError } from '../utils/error.js'
+import { BeeError, BeeResponseError } from '../utils/error.js'
 import { ResourceLocator } from '../utils/resource-locator.js'
 import { makeFeedIdentifier } from './identifier.js'
 
@@ -104,6 +105,10 @@ export async function updateFeedWithPayload(
 
   if (data.length > 4096) {
     const uploadResult = await bytes.upload(requestOptions, data, postageBatchId, options)
+
+    if (uploadResult.reference instanceof ActReference) {
+      throw new BeeError('Feed updates cannot be uploaded with ACT')
+    }
     const rootChunk = unmarshalContentAddressedChunk(await chunkAPI.download(requestOptions, uploadResult.reference))
 
     return uploadSingleOwnerChunkWithWrappedChunk(
