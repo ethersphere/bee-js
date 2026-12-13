@@ -529,6 +529,137 @@ export function transform(sourceFile: ts.SourceFile, checker: ts.TypeChecker): s
   }
   rewriteRootHashes(sourceFile)
 
+  // v14: Feed#createManifest resolves to an UploadResult instead of a bare reference, so its
+  // value is narrowed back to `.reference` wherever the old code used the reference.
+  // Bee and Feed are recognised by the symbols this file imports from bee-js (robust to
+  // symlinked or renamed checkouts), with the bee-js path as a fallback for types that
+  // reach the file without an import (factory functions, other modules).
+  const beeClassNames = new Set<string>()
+  const knownClasses = new Map<string, ts.Symbol>()
+
+  const importElements = imports.flatMap(declaration => {
+    const bindings = declaration.importClause?.namedBindings
+
+    return bindings && ts.isNamedImports(bindings) ? [...bindings.elements] : []
+  })
+
+  for (const element of importElements) {
+    const importedName = (element.propertyName ?? element.name).text
+    const local = checker.getSymbolAtLocation(element.name)
+
+    if (importedName === 'Bee') beeClassNames.add(element.name.text)
+
+    if ((importedName === 'Bee' || importedName === 'Feed') && local) {
+      knownClasses.set(importedName, local.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(local) : local)
+    }
+  }
+
+  const knownBee = knownClasses.get('Bee')
+
+  if (knownBee && !knownClasses.has('Feed')) {
+    const feedProperty = checker.getDeclaredTypeOfSymbol(knownBee).getProperty('feed')
+    const feedSymbol = feedProperty && checker.getTypeOfSymbolAtLocation(feedProperty, sourceFile).getSymbol()
+
+    if (feedSymbol) knownClasses.set('Feed', feedSymbol)
+  }
+
+  const isBeeJsClass = (type: ts.Type, name: string): boolean => {
+    const symbol = type.getSymbol()
+
+    if (symbol === undefined || symbol.getName() !== name) return false
+
+    if (knownClasses.get(name) === symbol) return true
+
+    return (symbol.getDeclarations() ?? []).some(
+      decl => ts.isClassDeclaration(decl) && /[/\\]bee-js[/\\]/.test(decl.getSourceFile().fileName),
+    )
+  }
+
+  const beeVariables = new Set<string>()
+  const collectBees = (node: ts.Node): void => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer &&
+      ts.isNewExpression(node.initializer) &&
+      ts.isIdentifier(node.initializer.expression) &&
+      beeClassNames.has(node.initializer.expression.text)
+    ) {
+      beeVariables.add(node.name.text)
+    }
+    ts.forEachChild(node, collectBees)
+  }
+  collectBees(sourceFile)
+
+  const isBee = (expr: ts.Expression): boolean =>
+    (ts.isIdentifier(expr) && beeVariables.has(expr.text)) || isBeeJsClass(checker.getTypeAtLocation(expr), 'Bee')
+
+  const isFeedNamespace = (expr: ts.Expression): boolean =>
+    isBeeJsClass(checker.getTypeAtLocation(expr), 'Feed') ||
+    (ts.isPropertyAccessExpression(expr) && expr.name.text === 'feed' && isBee(expr.expression))
+
+  const UPLOAD_RESULT_FIELDS = new Set(['reference', 'historyAddress', 'tagUid', 'encryptionForced'])
+
+  const bindsUploadResult = (name: ts.BindingName | undefined): boolean =>
+    name !== undefined &&
+    ts.isObjectBindingPattern(name) &&
+    name.elements.some(element => {
+      const key = element.propertyName ?? element.name
+
+      return ts.isIdentifier(key) && UPLOAD_RESULT_FIELDS.has(key.text)
+    })
+
+  const outermost = (node: ts.Node): ts.Node => {
+    while (ts.isParenthesizedExpression(node.parent)) node = node.parent
+
+    return node
+  }
+
+  // True when the value is discarded or already read as an UploadResult (v14 code).
+  const keepAsIs = (value: ts.Node): boolean => {
+    const outer = outermost(value)
+    const parent = outer.parent
+
+    if (ts.isExpressionStatement(parent) || ts.isVoidExpression(parent)) return true
+
+    if (ts.isPropertyAccessExpression(parent) && parent.expression === outer) {
+      if (UPLOAD_RESULT_FIELDS.has(parent.name.text)) return true
+
+      if (parent.name.text === 'then' && ts.isCallExpression(parent.parent)) {
+        const callback = parent.parent.arguments[0]
+
+        return Boolean(callback) && isFunctionLike(callback) && bindsUploadResult(callback.parameters[0]?.name)
+      }
+    }
+
+    return ts.isVariableDeclaration(parent) && bindsUploadResult(parent.name)
+  }
+
+  const rewriteCreateManifest = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'createManifest' &&
+      isFeedNamespace(node.expression.expression)
+    ) {
+      const awaited = ts.isAwaitExpression(outermost(node).parent) ? outermost(node).parent : null
+
+      if (awaited) {
+        if (!keepAsIs(awaited)) {
+          edits.push({
+            start: awaited.getStart(sourceFile),
+            end: awaited.getEnd(),
+            text: `(${awaited.getText(sourceFile)}).reference`,
+          })
+        }
+      } else if (!keepAsIs(node)) {
+        edits.push({ start: node.getEnd(), end: node.getEnd(), text: '.then(({ reference }) => reference)' })
+      }
+    }
+    ts.forEachChild(node, rewriteCreateManifest)
+  }
+  rewriteCreateManifest(sourceFile)
+
   const accepted: Edit[] = []
 
   for (const edit of [...edits].sort((a, b) => a.start - b.start || b.end - a.end)) {
