@@ -43,7 +43,12 @@ export interface Epoch {
   level: number
 }
 
-export interface FeedUploadOptions extends UploadOptions, FeedUpdateOptions {}
+export interface FeedUploadOptions extends UploadOptions, Omit<FeedUpdateOptions, 'after'> {
+  /**
+   * Unix timestamp (seconds) stored in the feed update. Defaults to the current time.
+   */
+  at?: number
+}
 
 export interface FeedUpdate {
   timestamp: Optional<number>
@@ -176,7 +181,7 @@ export function makeFeedReader(requestOptions: BeeRequestOptions, topic: Topic, 
   // TODO: remove after enough time has passed in deprecated version
   const download = async (options?: FeedUpdateOptions): Promise<FeedPayloadResult> => {
     if (options?.index === undefined) {
-      return fetchLatestFeedUpdate(requestOptions, owner, topic)
+      return fetchLatestFeedUpdate(requestOptions, owner, topic, { after: options?.after })
     }
 
     const update = await downloadFeedUpdate(requestOptions, owner, topic, options.index, options.hasTimestamp ?? true)
@@ -192,7 +197,7 @@ export function makeFeedReader(requestOptions: BeeRequestOptions, topic: Topic, 
 
   const downloadPayload = async (options?: FeedUpdateOptions): Promise<FeedPayloadResult> => {
     if (options?.index === undefined) {
-      return fetchLatestFeedUpdate(requestOptions, owner, topic)
+      return fetchLatestFeedUpdate(requestOptions, owner, topic, { after: options?.after })
     }
 
     const cac = await downloadFeedUpdateAsCAC(requestOptions, owner, topic, options.index)
@@ -215,7 +220,7 @@ export function makeFeedReader(requestOptions: BeeRequestOptions, topic: Topic, 
     let index = options?.index
 
     if (index === undefined) {
-      index = (await probeFeed(requestOptions, owner, topic)).feedIndex
+      index = (await probeFeed(requestOptions, owner, topic, options?.after)).feedIndex
     }
 
     const payload = await download({ ...options, index: index })
