@@ -22,6 +22,8 @@ export {
 export type { Chunk } from '@ethersphere/core-sdk'
 export type { FeedPayloadResult, FeedReferenceResult, FeedUpdateHeaders, FeedUpdateOptions } from './api/feed.js'
 export type { SingleOwnerChunk } from './chunk/soc.js'
+export { ChunkStream, ChunkStreamError, ChunkStreamStatus, CHUNK_STREAM_SUBPROTOCOL } from './chunk/stream.js'
+export type { ChunkStreamCloseEvent, ChunkStreamGetOptions, ChunkStreamOptions } from './chunk/stream.js'
 export type { FeedUploadOptions } from './feed/index.js'
 export { MantarayNode } from './manifest/manifest.js'
 export { RollingFeedReader, RollingFeedWriter } from './modules/rolling-feed.js'

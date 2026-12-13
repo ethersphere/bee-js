@@ -161,7 +161,7 @@ export function prepareRequestHeaders(
   return headers
 }
 
-function isEnvelopeWithBatchId(value: unknown): value is EnvelopeWithBatchId {
+export function isEnvelopeWithBatchId(value: unknown): value is EnvelopeWithBatchId {
   const result = z.object({}).safeParse(value)
 
   if (!result.success) {
