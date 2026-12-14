@@ -4,7 +4,6 @@ const path = require('path')
 // implementations to their browser equivalents during Jest resolution.
 const REPLACEMENTS = new Map([
   ['tar.ts', 'tar.browser.ts'],
-  ['data.ts', 'data.browser.ts'],
   ['chunk-stream.ts', 'chunk-stream.browser.ts'],
   ['tar-writer.ts', 'tar-writer.browser.ts'],
   ['tar-uploader.ts', 'tar-uploader.browser.ts'],

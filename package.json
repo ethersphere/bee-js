@@ -35,6 +35,7 @@
     "bee-js-codemod": "dist/codemod/index.js"
   },
   "engines": {
+    "node": ">=22",
     "bee": "2.8.4-1e2944ec",
     "beeApiVersion": "9.3.0"
   },
@@ -42,8 +43,6 @@
   "browser": {
     "stream": false,
     "fs": false,
-    "./dist/cjs/utils/data.js": "./dist/cjs/utils/data.browser.js",
-    "./dist/mjs/utils/data.js": "./dist/mjs/utils/data.browser.js",
     "./dist/cjs/utils/chunk-stream.js": "./dist/cjs/utils/chunk-stream.browser.js",
     "./dist/mjs/utils/chunk-stream.js": "./dist/mjs/utils/chunk-stream.browser.js",
     "./dist/cjs/utils/collection.node.js": "./dist/cjs/utils/collection.browser.js",
@@ -75,7 +74,6 @@
   "dependencies": {
     "@ethersphere/core-sdk": "^2.1.0",
     "debug": "^4.4.3",
-    "ws": "^8.23.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
@@ -95,6 +93,7 @@
     "prettier": "^3.9.4",
     "ts-jest": "^29.4.11",
     "ts-node": "^10.9.2",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "ws": "^8.23.2"
   }
 }
