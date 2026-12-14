@@ -2,6 +2,7 @@ import { PeerAddress } from '@ethersphere/core-sdk'
 import type { BeeRequestOptions, Peer, PingResponse, RemovePeerResponse, Topology } from '../types/index.js'
 import { NodeAddresses } from '../types/debug.js'
 import {
+  ConnectResponse,
   GetBlocklistResponse,
   GetNodeAddressesResponse,
   GetPeersResponse,
@@ -15,6 +16,7 @@ const blocklistEndpoint = 'blocklist'
 const peersEndpoint = 'peers'
 const topologyEndpoint = 'topology'
 const pingpongEndpoint = 'pingpong'
+const connectEndpoint = 'connect'
 const gatewayEndpoint = '/gateway'
 
 /**
@@ -66,6 +68,17 @@ export async function getPeers(requestOptions: BeeRequestOptions): Promise<Peer[
   })
 
   return GetPeersResponse.parse(response.data).peers
+}
+
+/** Connects to a peer by its underlay multiaddress and returns the peer's overlay address. */
+export async function connect(requestOptions: BeeRequestOptions, multiaddress: string): Promise<PeerAddress> {
+  const response = await http<unknown>(requestOptions, {
+    url: `${connectEndpoint}${multiaddress}`,
+    responseType: 'json',
+    method: 'POST',
+  })
+
+  return ConnectResponse.parse(response.data).address
 }
 
 /** Disconnects from a specific peer. */

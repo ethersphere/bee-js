@@ -76,7 +76,8 @@ export function prepareRequestHeaders(
     headers['content-type'] = String(options.contentType)
   }
 
-  if (options.redundancyLevel) {
+  // RedundancyLevel.OFF is 0: send it, or Bee applies its own default level.
+  if (options.redundancyLevel !== undefined) {
     headers['swarm-redundancy-level'] = String(options.redundancyLevel)
   }
 

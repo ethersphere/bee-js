@@ -2,6 +2,7 @@ import { PeerAddress } from '@ethersphere/core-sdk'
 import type { BeeRequestOptions, Peer, PingResponse, RemovePeerResponse, Topology } from '../types/index.js'
 import { NodeAddresses } from '../types/debug.js'
 import * as api from '../api/connectivity.js'
+import { BeeArgumentError } from '../utils/error.js'
 import type { BeeContext } from './context.js'
 
 /**
@@ -79,6 +80,25 @@ export class Connectivity {
    */
   async getPeers(requestOptions?: BeeRequestOptions): Promise<Peer[]> {
     return api.getPeers(this.context.getRequestOptionsForCall(requestOptions))
+  }
+
+  /**
+   * Connects the Bee node to a peer by its underlay multiaddress, for example to reach a BPS broker
+   * that is not yet among the node's peers. The peer's own `getNodeAddresses()` lists its underlays.
+   *
+   * Bee rejects the call with `500 already connected` when the peer is already connected, so check
+   * {@link getPeers} for the peer's overlay first when the connection may already exist.
+   *
+   * @param multiaddress Underlay address of the peer, e.g. `/ip4/203.0.113.5/tcp/1634/p2p/QmPeerId`.
+   * @param requestOptions Options for making requests, such as timeouts, custom HTTP agents, headers, etc.
+   * @returns Overlay address of the connected peer.
+   */
+  async connect(multiaddress: string, requestOptions?: BeeRequestOptions): Promise<PeerAddress> {
+    if (typeof multiaddress !== 'string' || !/^\/[^\s?#]+$/.test(multiaddress)) {
+      throw new BeeArgumentError('multiaddress must start with "/" and contain no whitespace, "?" or "#"', multiaddress)
+    }
+
+    return api.connect(this.context.getRequestOptionsForCall(requestOptions), multiaddress)
   }
 
   /**
