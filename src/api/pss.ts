@@ -21,7 +21,7 @@ export async function send(
     url: `${pssEndpoint}/send/${topic}/${target}`,
     data,
     responseType: 'json',
-    params: { recipient },
+    params: { recipient: recipient?.toCompressedHex() },
     headers: prepareRequestHeaders(batchId),
   })
 }
