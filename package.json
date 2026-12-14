@@ -75,7 +75,7 @@
   "dependencies": {
     "@ethersphere/core-sdk": "^2.0.0",
     "debug": "^4.4.3",
-    "ws": "^8.21.0",
+    "ws": "^8.23.2",
     "zod": "^4.6.6"
   },
   "devDependencies": {
