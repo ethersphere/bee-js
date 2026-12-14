@@ -1,4 +1,4 @@
-import { createServer, IncomingMessage, Server } from 'node:http'
+import { createServer, IncomingHttpHeaders, IncomingMessage, Server } from 'node:http'
 import { AddressInfo } from 'node:net'
 import { Bee, BeeArgumentError, EthAddress, FeedIndex, FeedUploadOptions, PrivateKey, Topic } from '../../src'
 
@@ -10,7 +10,7 @@ const topic = Topic.fromString('feed-lookup-options')
 
 let server: Server
 let bee: Bee
-let requests: { method: string; url: string; body: Buffer }[]
+let requests: { method: string; url: string; headers: IncomingHttpHeaders; body: Buffer }[]
 
 async function readBody(req: IncomingMessage): Promise<Buffer> {
   return new Promise(resolve => {
@@ -23,7 +23,7 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
 beforeAll(async () => {
   server = createServer(async (req, res) => {
     const body = await readBody(req)
-    requests.push({ method: req.method ?? '', url: req.url ?? '', body })
+    requests.push({ method: req.method ?? '', url: req.url ?? '', headers: req.headers, body })
 
     if (req.method === 'GET' && req.url?.startsWith('/feeds/')) {
       res.writeHead(200, {
@@ -101,7 +101,21 @@ test('downloadReference passes after to the probe request', async () => {
   await expect(bee.feed.makeReader(topic, owner).downloadReference({ after: 6 })).rejects.toThrow()
 
   expect(requests[0].url.startsWith('/feeds/')).toBe(true)
-  expect(query(requests[0].url)).toEqual({ 'Swarm-Only-Root-Chunk': 'true', after: '6' })
+  expect(query(requests[0].url)).toEqual({ after: '6' })
+})
+
+test('the probe asks for the root chunk only, as a header', async () => {
+  await expect(bee.feed.makeReader(topic, owner).downloadReference()).rejects.toThrow()
+
+  expect(requests[0].url.startsWith('/feeds/')).toBe(true)
+  expect(requests[0].headers['swarm-only-root-chunk']).toBe('true')
+  expect(query(requests[0].url)).toEqual({})
+})
+
+test('a payload read downloads the full content', async () => {
+  await bee.feed.makeReader(topic, owner).downloadPayload()
+
+  expect(requests[0].headers['swarm-only-root-chunk']).toBeUndefined()
 })
 
 test('rolling feed reads forward at and after, but not client-side options', async () => {

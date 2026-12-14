@@ -127,10 +127,10 @@ export async function probeFeed(
   const response = await http<ArrayBuffer>(requestOptions, {
     responseType: 'arraybuffer',
     url: `${feedEndpoint}/${owner}/${topic}`,
-    params: {
-      'Swarm-Only-Root-Chunk': true,
-      ...makeFeedLookupParams({ after }),
-    },
+    // Bee reads this as a header. It returns only the root chunk of the update's content instead of
+    // streaming all of it, which is enough here because only the response headers are used.
+    headers: { 'swarm-only-root-chunk': 'true' },
+    params: makeFeedLookupParams({ after }),
   })
 
   return readFeedUpdateHeaders(response.headers as Record<string, string>)
