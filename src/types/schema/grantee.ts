@@ -1,6 +1,5 @@
-import { PublicKey, Reference } from '@ethersphere/core-sdk'
+import { ActReference, PublicKey, Reference } from '@ethersphere/core-sdk'
 import { z } from 'zod'
-import { ActReference } from '../../utils/act-reference.js'
 
 export const GetGranteesBodyResponse = z.array(z.string().transform(s => new PublicKey(s)))
 

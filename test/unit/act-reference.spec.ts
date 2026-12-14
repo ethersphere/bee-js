@@ -1,4 +1,4 @@
-import { Bytes, Reference } from '@ethersphere/core-sdk'
+import { ActReference as CoreActReference, Bytes } from '@ethersphere/core-sdk'
 import { ActReference, BeeError, MantarayNode } from '../../src'
 import { toReferenceOrActReference } from '../../src/utils/act-reference'
 import { Strings } from '../../vendor/cafe-utility'
@@ -10,79 +10,8 @@ const NONCE = new Uint8Array(16).fill(0xcd)
 const V1 = Bytes.concat(BODY, NONCE, new Uint8Array([0x10]))
 const V1_HEX = new Bytes(V1).toHex()
 
-function withVersionByte(nonceLength: number, versionByte: number): Uint8Array {
-  return Bytes.concat(BODY, new Uint8Array(nonceLength).fill(0xcd), new Uint8Array([versionByte]))
-}
-
-describe('ActReference', () => {
-  test('parses a version 1 reference into body and nonce', () => {
-    const reference = new ActReference(V1_HEX)
-
-    expect(reference.length).toBe(81)
-    expect(reference.version).toBe(1)
-    expect(reference.body).toEqual(BODY)
-    expect(reference.nonce).toEqual(NONCE)
-    expect(reference.isLegacy()).toBe(false)
-    expect(reference.toHex()).toBe(V1_HEX)
-  })
-
-  test('encodes a legacy reference as the same CID as a Reference', () => {
-    const hex = Strings.randomHex(64)
-
-    expect(new ActReference(hex).toCid('manifest')).toBe(new Reference(hex).toCid('manifest'))
-  })
-
-  test('reads 32 and 64 byte references as legacy', () => {
-    for (const length of [32, 64]) {
-      const reference = new ActReference(new Uint8Array(length).fill(1))
-
-      expect(reference.isLegacy()).toBe(true)
-      expect(reference.version).toBe(0)
-      expect(reference.nonce).toBeNull()
-    }
-  })
-
-  test('accepts a version 1 reference with another nonce length, like Bee', () => {
-    expect(new ActReference(withVersionByte(2, 2)).nonce).toEqual(new Uint8Array(2).fill(0xcd))
-  })
-
-  test('rejects lengths that are neither legacy nor odd', () => {
-    for (const length of [31, 33, 63, 65, 66, 80, 82]) {
-      expect(() => new ActReference(new Uint8Array(length))).toThrow(`Invalid ACT reference: length ${length}`)
-    }
-  })
-
-  test('rejects a zero version byte', () => {
-    expect(() => new ActReference(withVersionByte(16, 0))).toThrow(
-      'Invalid ACT reference: version byte 0, nonce length 16',
-    )
-  })
-
-  test('rejects a version byte that is not a multiple of the nonce length', () => {
-    expect(() => new ActReference(withVersionByte(16, 17))).toThrow(
-      'Invalid ACT reference: version byte 17, nonce length 16',
-    )
-  })
-
-  test('rejects unknown versions', () => {
-    expect(() => new ActReference(withVersionByte(16, 32))).toThrow('Unsupported ACT reference version: 2')
-  })
-
-  test('isValid', () => {
-    expect(ActReference.isValid(V1_HEX)).toBe(true)
-    expect(ActReference.isValid(Strings.randomHex(64))).toBe(true)
-    expect(ActReference.isValid(Strings.randomHex(80))).toBe(false)
-  })
-
-  test('cannot encode a version 1 reference as a CID', () => {
-    expect(() => new ActReference(V1_HEX).toCid('manifest')).toThrow(
-      'ActReference#toCid: a version 1 ACT reference cannot be encoded as a CID',
-    )
-  })
-
-  test('leaves Reference limited to 32 and 64 bytes', () => {
-    expect(Reference.isValid(V1_HEX)).toBe(false)
-  })
+test('exports the core-sdk ActReference', () => {
+  expect(ActReference).toBe(CoreActReference)
 })
 
 describe('toReferenceOrActReference', () => {
@@ -100,7 +29,7 @@ describe('toReferenceOrActReference', () => {
   })
 
   test('rejects anything else', () => {
-    expect(() => toReferenceOrActReference(Strings.randomHex(66))).toThrow('Invalid ACT reference: length 33')
+    expect(() => toReferenceOrActReference(Strings.randomHex(66))).toThrow()
   })
 })
 

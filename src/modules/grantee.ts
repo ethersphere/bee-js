@@ -1,7 +1,6 @@
-import { BatchId, PublicKey, Reference } from '@ethersphere/core-sdk'
+import { ActReference, BatchId, PublicKey, Reference } from '@ethersphere/core-sdk'
 import * as api from '../api/grantee.js'
 import type { BeeRequestOptions, GetGranteesResult, GranteesResult } from '../types/index.js'
-import { ActReference } from '../utils/act-reference.js'
 import type { BeeContext } from './context.js'
 
 /**

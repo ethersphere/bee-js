@@ -1,4 +1,5 @@
 import {
+  type ActReference,
   BatchId,
   BpsPosition,
   Bytes,
@@ -11,7 +12,6 @@ import {
   Topic,
   TransactionId,
 } from '@ethersphere/core-sdk'
-import type { ActReference } from '../utils/act-reference.js'
 import { Optional } from '../utils/optional.js'
 import type { SingleOwnerChunk } from '../chunk/soc.js'
 import type { FeedUploadOptions } from '../feed/index.js'
@@ -107,11 +107,11 @@ export interface GetGranteesResult {
 /**
  * Result of upload calls.
  */
-export interface UploadResult {
+export interface UploadResult<R extends Reference | ActReference = Reference> {
   /**
-   * Reference of the uploaded data. ACT uploads return an {@link ActReference}.
+   * Reference of the uploaded data. Uploads with `act: true` return an {@link ActReference}.
    */
-  reference: Reference | ActReference
+  reference: R
 
   /**
    * Automatically created tag's UID.

@@ -76,7 +76,8 @@ export function prepareRequestHeaders(
     headers['content-type'] = String(options.contentType)
   }
 
-  if (options.redundancyLevel) {
+  // RedundancyLevel.OFF is 0: send it, or Bee applies its own default level.
+  if (options.redundancyLevel !== undefined) {
     headers['swarm-redundancy-level'] = String(options.redundancyLevel)
   }
 
@@ -161,7 +162,7 @@ export function prepareRequestHeaders(
   return headers
 }
 
-function isEnvelopeWithBatchId(value: unknown): value is EnvelopeWithBatchId {
+export function isEnvelopeWithBatchId(value: unknown): value is EnvelopeWithBatchId {
   const result = z.object({}).safeParse(value)
 
   if (!result.success) {

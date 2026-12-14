@@ -1,6 +1,6 @@
-import { Reference } from '@ethersphere/core-sdk'
+import { ActReference, Reference } from '@ethersphere/core-sdk'
 import { z } from 'zod'
-import { ActReference, toReferenceOrActReference } from './act-reference.js'
+import { toReferenceOrActReference } from './act-reference.js'
 
 export class ResourceLocator {
   constructor(private raw: ActReference | Reference | Uint8Array | string) {}

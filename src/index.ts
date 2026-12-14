@@ -1,6 +1,7 @@
 import { Bee } from './bee.js'
 
 export {
+  ActReference,
   BatchId,
   BpsPosition,
   Bytes,
@@ -19,12 +20,13 @@ export {
   Topic,
   TransactionId,
 } from '@ethersphere/core-sdk'
-export type { Chunk } from '@ethersphere/core-sdk'
+export type { Chunk, ChunkSplitterOptions, SplitChunk } from '@ethersphere/core-sdk'
 export type { FeedPayloadResult, FeedReferenceResult, FeedUpdateHeaders, FeedUpdateOptions } from './api/feed.js'
 export type { SingleOwnerChunk } from './chunk/soc.js'
+export { ChunkStream, ChunkStreamError, ChunkStreamStatus, CHUNK_STREAM_SUBPROTOCOL } from './chunk/stream.js'
+export type { ChunkStreamCloseEvent, ChunkStreamGetOptions, ChunkStreamOptions } from './chunk/stream.js'
 export type { FeedUploadOptions } from './feed/index.js'
 export { MantarayNode } from './manifest/manifest.js'
-export { ActReference } from './utils/act-reference.js'
 export { RollingFeedReader, RollingFeedWriter } from './modules/rolling-feed.js'
 export * from './types/index.js'
 export * from './utils/constants.js'
