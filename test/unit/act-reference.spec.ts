@@ -1,5 +1,5 @@
 import { ActReference as CoreActReference, Bytes } from '@ethersphere/core-sdk'
-import { ActReference, BeeError, MantarayNode } from '../../src'
+import { ActReference, MantarayNode } from '../../src'
 import { toReferenceOrActReference } from '../../src/utils/act-reference'
 import { Strings } from '../../vendor/cafe-utility'
 import { mocked } from '../mocks'
@@ -98,21 +98,52 @@ describe('ACT references through the API', () => {
     ])
   })
 
-  test('refuses to store a version 1 ACT reference in a manifest node', async () => {
+  test('stores a manifest under the ACT by uploading only its root with ACT and the nodes beneath it encrypted', async () => {
     const node = new MantarayNode()
-    node.addFork('file.txt', Strings.randomHex(64))
-    let error: unknown
+    node.addFork('folder/a.txt', Strings.randomHex(64))
+    node.addFork('folder/b.txt', Strings.randomHex(64))
+    let result
 
-    await mocked(
+    const calls = await mocked(
       async bee => {
-        error = await node.saveRecursively(bee, BATCH_ID, { act: true }).catch(e => e)
+        result = await node.saveRecursively(bee, BATCH_ID, { act: true })
       },
-      { 'POST /bytes': { body: JSON.stringify({ reference: V1_HEX }) } },
+      {
+        'POST /bytes': {
+          body: call =>
+            JSON.stringify({ reference: call.headers['swarm-act'] === 'true' ? V1_HEX : Strings.randomHex(128) }),
+        },
+      },
+    )
+    const uploads = calls.filter(call => call.url === '/bytes')
+    const root = uploads[uploads.length - 1]
+    const children = uploads.slice(0, -1)
+
+    expect(result!.reference).toBeInstanceOf(ActReference)
+    expect(result!.reference.toHex()).toBe(V1_HEX)
+    expect(root.headers['swarm-act']).toBe('true')
+    expect(children.length).toBeGreaterThan(0)
+
+    for (const child of children) {
+      expect(child.headers['swarm-act']).toBeUndefined()
+      expect(child.headers['swarm-encrypt']).toBe('true')
+    }
+  })
+
+  test('saves a manifest without ACT unencrypted', async () => {
+    const node = new MantarayNode()
+    node.addFork('folder/a.txt', Strings.randomHex(64))
+
+    const calls = await mocked(
+      async bee => {
+        await node.saveRecursively(bee, BATCH_ID)
+      },
+      { 'POST /bytes': { body: JSON.stringify({ reference: Strings.randomHex(64) }) } },
     )
 
-    expect(error).toBeInstanceOf(BeeError)
-    expect((error as BeeError).message).toBe(
-      'MantarayNode#saveRecursively: Bee returned a version 1 ACT reference, which does not fit in a manifest node',
-    )
+    for (const upload of calls.filter(call => call.url === '/bytes')) {
+      expect(upload.headers['swarm-act']).toBeUndefined()
+      expect(upload.headers['swarm-encrypt']).toBeUndefined()
+    }
   })
 })

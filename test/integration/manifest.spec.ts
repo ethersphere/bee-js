@@ -1,6 +1,6 @@
 import { Dates, System } from '../../vendor/cafe-utility'
 import { PrivateKey, Topic } from '@ethersphere/core-sdk'
-import { MantarayNode, NULL_ADDRESS } from '../../src'
+import { ActReference, MantarayNode, NULL_ADDRESS } from '../../src'
 import { arbitraryPrivateKey, arbitraryReference, batch, makeBee } from '../utils'
 
 test('Manifest save/load/collect', async () => {
@@ -157,7 +157,7 @@ test('Manifest add fork with foreign path', async () => {
   expect(items['c/中文/index.html']).toBeDefined()
 })
 
-test('Manifest save/load with ACT stores history address in fork metadata', async () => {
+test('Manifest save/load with ACT returns an ACT reference for the root only', async () => {
   const bee = makeBee()
 
   const ref1 = arbitraryReference()
@@ -169,8 +169,14 @@ test('Manifest save/load with ACT stores history address in fork metadata', asyn
 
   const result = await node.saveRecursively(bee, batch(), { act: true })
 
-  expect(result.reference.toHex()).toHaveLength(64)
+  expect(result.reference).toBeInstanceOf(ActReference)
+  expect(result.reference.length).toBe(81)
   expect(result.historyAddress.getOrThrow().toHex()).toHaveLength(64)
+
+  for (const fork of node.forks.values()) {
+    expect(fork.node.selfAddress).toHaveLength(64)
+    expect(fork.node.metadata?.['swarm-act-history-address']).toBeUndefined()
+  }
 })
 
 test('Manifest save/load with ACT preserves structure', async () => {

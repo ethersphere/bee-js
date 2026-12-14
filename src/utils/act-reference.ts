@@ -20,5 +20,5 @@ function isActReferenceLength(value: Bytes | Uint8Array | string): boolean {
     return value.replace(/^0x/, '').length === ActReference.LENGTH * 2
   }
 
-  return value.length === ActReference.LENGTH
+  return (value instanceof Uint8Array || value instanceof Bytes) && value.length === ActReference.LENGTH
 }

@@ -3,12 +3,13 @@ import { Bee, BeeRequestOptions, DownloadOptions, UploadOptions, UploadResult } 
 import { FeedPayloadResult } from '../api/feed.js'
 import { ActReference, BatchId, Bytes, MantarayNode as CoreMantarayNode, Reference } from '@ethersphere/core-sdk'
 import { toReferenceOrActReference } from '../utils/act-reference.js'
-import { BeeError } from '../utils/error.js'
+
+const ACT_HISTORY_METADATA_KEY = 'swarm-act-history-address'
 
 /**
- * Uploads `node` and every node beneath it, updating each `selfAddress` in
- * place. Only the network/ACT-history side is bee-js specific - the trie
- * structure and marshaling live entirely in core-sdk's MantarayNode.
+ * Uploads `node` and every node beneath it, updating each `selfAddress` in place. With `act`, only the root
+ * is uploaded under the ACT: an ACT reference does not fit in a manifest node, so the nodes beneath it are
+ * uploaded encrypted instead.
  */
 async function saveRecursively(
   node: CoreMantarayNode,
@@ -17,36 +18,38 @@ async function saveRecursively(
   options?: UploadOptions,
   requestOptions?: BeeRequestOptions,
 ): Promise<UploadResult<Reference | ActReference>> {
-  for (const fork of node.forks.values()) {
-    const uploadResult = await saveRecursively(fork.node, bee, postageBatchId, options, requestOptions)
+  const childOptions = options?.act ? withoutAct(options) : options
 
-    if (uploadResult.reference instanceof ActReference && !uploadResult.reference.isLegacy()) {
-      throw new BeeError(
-        'MantarayNode#saveRecursively: Bee returned a version 1 ACT reference, which does not fit in a manifest node',
-      )
-    }
-
-    if (options?.act) {
-      let historyAddress: Reference | undefined
-      uploadResult.historyAddress.ifPresent(ref => (historyAddress = ref))
-
-      if (historyAddress) {
-        if (!fork.node.metadata) {
-          fork.node.metadata = {}
-        }
-        fork.node.metadata['swarm-act-history-address'] = historyAddress.toHex()
-      }
-    }
-  }
+  await saveForks(node, bee, postageBatchId, childOptions, requestOptions)
   const result = await bee.data.upload(postageBatchId, await node.marshal(), options, requestOptions)
   node.selfAddress = result.reference.toUint8Array()
 
   return result
 }
 
+async function saveForks(
+  node: CoreMantarayNode,
+  bee: Bee,
+  postageBatchId: string | BatchId,
+  options?: UploadOptions,
+  requestOptions?: BeeRequestOptions,
+): Promise<void> {
+  for (const fork of node.forks.values()) {
+    await saveForks(fork.node, bee, postageBatchId, options, requestOptions)
+    const result = await bee.data.upload(postageBatchId, await fork.node.marshal(), options, requestOptions)
+    fork.node.selfAddress = result.reference.toUint8Array()
+  }
+}
+
+function withoutAct(options: UploadOptions): UploadOptions {
+  const { act: _act, actHistoryAddress: _actHistoryAddress, ...rest } = options
+
+  return { ...rest, encrypt: true }
+}
+
 /**
- * Downloads and unmarshals every node beneath `node`, following ACT history
- * metadata left by {@link saveRecursively} where present.
+ * Downloads and unmarshals every node beneath `node`. Nodes are fetched without the ACT, except in manifests
+ * saved by bee-js 13 and earlier, whose forks carry their own ACT history address.
  */
 async function loadRecursively(
   node: CoreMantarayNode,
@@ -59,14 +62,10 @@ async function loadRecursively(
       throw Error('MantarayNode#loadRecursively fork.node.selfAddress is not set')
     }
 
-    let downloadOptions = options
-
-    if (fork.node.metadata && fork.node.metadata['swarm-act-history-address']) {
-      downloadOptions = {
-        ...options,
-        actHistoryAddress: fork.node.metadata['swarm-act-history-address'],
-      }
-    }
+    const legacyHistoryAddress = fork.node.metadata?.[ACT_HISTORY_METADATA_KEY]
+    const downloadOptions = legacyHistoryAddress
+      ? { ...options, actHistoryAddress: legacyHistoryAddress }
+      : withoutActDownload(options)
 
     const data = (await bee.data.download(fork.node.selfAddress, downloadOptions, requestOptions)).toUint8Array()
     fork.node.hydrate(data)
@@ -74,6 +73,20 @@ async function loadRecursively(
     fork.node.parent = node
     await loadRecursively(fork.node, bee, options, requestOptions)
   }
+}
+
+function withoutActDownload(options?: DownloadOptions): DownloadOptions | undefined {
+  if (!options) {
+    return options
+  }
+  const {
+    actPublisher: _actPublisher,
+    actHistoryAddress: _actHistoryAddress,
+    actTimestamp: _actTimestamp,
+    ...rest
+  } = options
+
+  return rest
 }
 
 /**

@@ -13,11 +13,11 @@ responses.set(
 )
 
 export interface MockedResponse {
-  body: string
+  body: string | ((call: MockedCall) => string)
   headers?: Record<string, string>
 }
 
-interface MockedCall {
+export interface MockedCall {
   method: string
   url: string
   headers: Record<string, string | string[] | undefined>
@@ -32,13 +32,14 @@ export async function mocked(
   return new Promise(resolve => {
     const server = createServer((req, res) => {
       const identifier = (req.method || 'GET') + ' ' + (req.url || '/')
-      calls.push({ method: req.method || 'GET', url: req.url || '/', headers: req.headers })
+      const call = { method: req.method || 'GET', url: req.url || '/', headers: req.headers }
+      calls.push(call)
 
       const extra = extraResponses[identifier]
 
       if (extra) {
         res.writeHead(200, { 'content-type': 'application/json', ...extra.headers })
-        res.end(extra.body)
+        res.end(typeof extra.body === 'function' ? extra.body(call) : extra.body)
 
         return
       }
