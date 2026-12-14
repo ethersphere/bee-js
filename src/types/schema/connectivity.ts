@@ -33,6 +33,10 @@ export const GetPeersResponse = z.object({
   peers: z.array(PeerSchema),
 })
 
+export const ConnectResponse = z.object({
+  address: z.string().transform(s => new PeerAddress(s)),
+})
+
 export const GetBlocklistResponse = z.object({
   peers: z.array(PeerSchema),
 })
