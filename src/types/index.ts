@@ -1,4 +1,5 @@
 import {
+  type ActReference,
   BatchId,
   BpsPosition,
   Bytes,
@@ -93,7 +94,7 @@ export interface BeeOptions extends BeeRequestOptions {
 export interface GranteesResult {
   status: number
   statusText: string
-  ref: Reference
+  ref: ActReference
   historyref: Reference
 }
 
@@ -106,11 +107,11 @@ export interface GetGranteesResult {
 /**
  * Result of upload calls.
  */
-export interface UploadResult {
+export interface UploadResult<R extends Reference | ActReference = Reference> {
   /**
-   * Reference of the uploaded data
+   * Reference of the uploaded data. Uploads with `act: true` return an {@link ActReference}.
    */
-  reference: Reference
+  reference: R
 
   /**
    * Automatically created tag's UID.
@@ -121,6 +122,11 @@ export interface UploadResult {
    * History address of the uploaded data with ACT.
    */
   historyAddress: Optional<Reference>
+
+  /**
+   * True when Bee encrypted the upload although `encrypt` was not set, as it does for every ACT upload.
+   */
+  encryptionForced: boolean
 }
 
 export interface UploadOptions {

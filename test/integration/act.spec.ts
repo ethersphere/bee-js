@@ -1,5 +1,6 @@
 import { Dates, Strings, System } from '../../vendor/cafe-utility'
 import { PublicKey } from '@ethersphere/core-sdk'
+import { ActReference } from '../../src'
 import { batch, makeBee } from '../utils'
 
 const bee = makeBee()
@@ -21,7 +22,7 @@ const patchGrantees = {
 test('CRUD grantee', async () => {
   // create
   const createResponse = await bee.grantee.create(batch(), grantees)
-  expect(createResponse.ref.length).toBe(64)
+  expect(createResponse.ref.length).toBe(81)
   expect(createResponse.historyref.length).toBe(32)
 
   // get
@@ -53,7 +54,6 @@ test('CRUD grantee', async () => {
   const file = await bee.file.download(uploadResult.reference, filename, {
     actPublisher: publicKey,
     actHistoryAddress: uploadResult.historyAddress.getOrThrow(),
-    actTimestamp: 1,
   })
   expect(file.data.toUtf8()).toBe(data)
 })
@@ -88,6 +88,13 @@ test('ACT upload history address', async () => {
     actUploadAgain2.historyAddress.getOrThrow().toHex(),
   )
 
-  expect(actUpload1.reference.toHex()).toBe(actUploadAgain1.reference.toHex())
-  expect(actUpload2.reference.toHex()).toBe(actUploadAgain2.reference.toHex())
+  expect(actUpload1.reference.toHex()).not.toBe(actUploadAgain1.reference.toHex())
+  expect(actUpload2.reference.toHex()).not.toBe(actUploadAgain2.reference.toHex())
+
+  for (const actUpload of [actUpload1, actUploadAgain1, actUpload2, actUploadAgain2]) {
+    expect(actUpload.reference).toBeInstanceOf(ActReference)
+    expect(actUpload.reference.length).toBe(81)
+    expect(actUpload.encryptionForced).toBe(true)
+  }
+  expect(upload.encryptionForced).toBe(false)
 })

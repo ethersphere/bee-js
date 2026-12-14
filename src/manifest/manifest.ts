@@ -1,12 +1,15 @@
 import { Optional } from '../utils/optional.js'
 import { Bee, BeeRequestOptions, DownloadOptions, UploadOptions, UploadResult } from '../index.js'
 import { FeedPayloadResult } from '../api/feed.js'
-import { BatchId, Bytes, MantarayNode as CoreMantarayNode, Reference } from '@ethersphere/core-sdk'
+import { ActReference, BatchId, Bytes, MantarayNode as CoreMantarayNode, Reference } from '@ethersphere/core-sdk'
+import { toReferenceOrActReference } from '../utils/act-reference.js'
+
+const ACT_HISTORY_METADATA_KEY = 'swarm-act-history-address'
 
 /**
- * Uploads `node` and every node beneath it, updating each `selfAddress` in
- * place. Only the network/ACT-history side is bee-js specific - the trie
- * structure and marshaling live entirely in core-sdk's MantarayNode.
+ * Uploads `node` and every node beneath it, updating each `selfAddress` in place. With `act`, only the root
+ * is uploaded under the ACT: an ACT reference does not fit in a manifest node, so the nodes beneath it are
+ * uploaded encrypted instead.
  */
 async function saveRecursively(
   node: CoreMantarayNode,
@@ -14,31 +17,39 @@ async function saveRecursively(
   postageBatchId: string | BatchId,
   options?: UploadOptions,
   requestOptions?: BeeRequestOptions,
-): Promise<UploadResult> {
-  for (const fork of node.forks.values()) {
-    const uploadResult = await saveRecursively(fork.node, bee, postageBatchId, options, requestOptions)
+): Promise<UploadResult<Reference | ActReference>> {
+  const childOptions = options?.act ? withoutAct(options) : options
 
-    if (options?.act) {
-      let historyAddress: Reference | undefined
-      uploadResult.historyAddress.ifPresent(ref => (historyAddress = ref))
-
-      if (historyAddress) {
-        if (!fork.node.metadata) {
-          fork.node.metadata = {}
-        }
-        fork.node.metadata['swarm-act-history-address'] = historyAddress.toHex()
-      }
-    }
-  }
+  await saveForks(node, bee, postageBatchId, childOptions, requestOptions)
   const result = await bee.data.upload(postageBatchId, await node.marshal(), options, requestOptions)
   node.selfAddress = result.reference.toUint8Array()
 
   return result
 }
 
+async function saveForks(
+  node: CoreMantarayNode,
+  bee: Bee,
+  postageBatchId: string | BatchId,
+  options?: UploadOptions,
+  requestOptions?: BeeRequestOptions,
+): Promise<void> {
+  for (const fork of node.forks.values()) {
+    await saveForks(fork.node, bee, postageBatchId, options, requestOptions)
+    const result = await bee.data.upload(postageBatchId, await fork.node.marshal(), options, requestOptions)
+    fork.node.selfAddress = result.reference.toUint8Array()
+  }
+}
+
+function withoutAct(options: UploadOptions): UploadOptions {
+  const { act: _act, actHistoryAddress: _actHistoryAddress, ...rest } = options
+
+  return { ...rest, encrypt: true }
+}
+
 /**
- * Downloads and unmarshals every node beneath `node`, following ACT history
- * metadata left by {@link saveRecursively} where present.
+ * Downloads and unmarshals every node beneath `node`. Nodes are fetched without the ACT, except in manifests
+ * saved by bee-js 13 and earlier, whose forks carry their own ACT history address.
  */
 async function loadRecursively(
   node: CoreMantarayNode,
@@ -51,14 +62,10 @@ async function loadRecursively(
       throw Error('MantarayNode#loadRecursively fork.node.selfAddress is not set')
     }
 
-    let downloadOptions = options
-
-    if (fork.node.metadata && fork.node.metadata['swarm-act-history-address']) {
-      downloadOptions = {
-        ...options,
-        actHistoryAddress: fork.node.metadata['swarm-act-history-address'],
-      }
-    }
+    const legacyHistoryAddress = fork.node.metadata?.[ACT_HISTORY_METADATA_KEY]
+    const downloadOptions = legacyHistoryAddress
+      ? { ...options, actHistoryAddress: legacyHistoryAddress }
+      : withoutActDownload(options)
 
     const data = (await bee.data.download(fork.node.selfAddress, downloadOptions, requestOptions)).toUint8Array()
     fork.node.hydrate(data)
@@ -66,6 +73,20 @@ async function loadRecursively(
     fork.node.parent = node
     await loadRecursively(fork.node, bee, options, requestOptions)
   }
+}
+
+function withoutActDownload(options?: DownloadOptions): DownloadOptions | undefined {
+  if (!options) {
+    return options
+  }
+  const {
+    actPublisher: _actPublisher,
+    actHistoryAddress: _actHistoryAddress,
+    actTimestamp: _actTimestamp,
+    ...rest
+  } = options
+
+  return rest
 }
 
 /**
@@ -187,11 +208,11 @@ export class MantarayNode {
    */
   static async unmarshal(
     bee: Bee,
-    reference: Reference | Uint8Array | string,
+    reference: ActReference | Reference | Uint8Array | string,
     options?: DownloadOptions,
     requestOptions?: BeeRequestOptions,
   ): Promise<MantarayNode> {
-    reference = new Reference(reference)
+    reference = toReferenceOrActReference(reference)
     const data = (await bee.data.download(reference, options, requestOptions)).toUint8Array()
 
     return this.unmarshalFromData(data, reference.toUint8Array())
@@ -234,12 +255,30 @@ export class MantarayNode {
   /**
    * Saves the node and its children recursively.
    */
+  saveRecursively(
+    bee: Bee,
+    postageBatchId: string | BatchId,
+    options: UploadOptions & { act: true },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<ActReference>>
+  saveRecursively(
+    bee: Bee,
+    postageBatchId: string | BatchId,
+    options?: UploadOptions & { act?: false },
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult>
+  saveRecursively(
+    bee: Bee,
+    postageBatchId: string | BatchId,
+    options?: UploadOptions,
+    requestOptions?: BeeRequestOptions,
+  ): Promise<UploadResult<Reference | ActReference>>
   async saveRecursively(
     bee: Bee,
     postageBatchId: string | BatchId,
     options?: UploadOptions,
     requestOptions?: BeeRequestOptions,
-  ): Promise<UploadResult> {
+  ): Promise<UploadResult<Reference | ActReference>> {
     return saveRecursively(this.core, bee, postageBatchId, options, requestOptions)
   }
 

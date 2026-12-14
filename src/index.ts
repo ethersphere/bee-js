@@ -1,6 +1,7 @@
 import { Bee } from './bee.js'
 
 export {
+  ActReference,
   BatchId,
   BpsPosition,
   Bytes,

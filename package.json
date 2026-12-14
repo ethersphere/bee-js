@@ -35,8 +35,8 @@
     "bee-js-codemod": "dist/codemod/index.js"
   },
   "engines": {
-    "bee": "2.8.3",
-    "beeApiVersion": "8.2.0"
+    "bee": "2.8.4-1e2944ec",
+    "beeApiVersion": "9.3.0"
   },
   "types": "dist/types/index.d.ts",
   "browser": {
@@ -73,7 +73,7 @@
     "codemod": "ts-node --project codemod/tsconfig.json codemod/index.ts"
   },
   "dependencies": {
-    "@ethersphere/core-sdk": "^2.0.0",
+    "@ethersphere/core-sdk": "^2.1.0",
     "debug": "^4.4.3",
     "ws": "^8.23.2",
     "zod": "^4.6.6"

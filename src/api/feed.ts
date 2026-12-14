@@ -1,10 +1,12 @@
-import { BatchId, Bytes, EthAddress, FeedIndex, Reference, Topic } from '@ethersphere/core-sdk'
-import type { BeeRequestOptions, UploadOptions } from '../types/index.js'
-import { UploadResultBody } from '../types/schema/upload.js'
+import { type ActReference, BatchId, Bytes, EthAddress, FeedIndex, Reference, Topic } from '@ethersphere/core-sdk'
+import type { BeeRequestOptions, UploadOptions, UploadResult } from '../types/index.js'
+import { parseUploadReference } from '../types/schema/upload.js'
 import { BeeError } from '../utils/error.js'
 import { makeFeedLookupParams } from '../utils/feed-lookup.js'
 import { prepareRequestHeaders } from '../utils/headers.js'
 import { http } from '../utils/http.js'
+import { Optional } from '../utils/optional.js'
+import { makeTagUid } from '../utils/type.js'
 
 const feedEndpoint = 'feeds'
 
@@ -71,7 +73,7 @@ export async function createFeedManifest(
   topic: Topic,
   stamp: BatchId,
   options?: UploadOptions,
-): Promise<Reference> {
+): Promise<UploadResult<Reference | ActReference>> {
   const response = await http<unknown>(requestOptions, {
     method: 'post',
     responseType: 'json',
@@ -79,7 +81,14 @@ export async function createFeedManifest(
     headers: prepareRequestHeaders(stamp, options),
   })
 
-  return UploadResultBody.parse(response.data).reference
+  return {
+    reference: parseUploadReference(response.data, options?.act),
+    tagUid: response.headers['swarm-tag'] ? makeTagUid(response.headers['swarm-tag']) : undefined,
+    historyAddress: response.headers['swarm-act-history-address']
+      ? Optional.of(new Reference(response.headers['swarm-act-history-address']))
+      : Optional.empty(),
+    encryptionForced: response.headers['swarm-encryption-forced'] === 'true',
+  }
 }
 
 function readFeedUpdateHeaders(headers: Record<string, string>): FeedUpdateHeaders {

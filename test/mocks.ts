@@ -12,19 +12,37 @@ responses.set(
   }),
 )
 
-interface MockedCall {
+export interface MockedResponse {
+  body: string | ((call: MockedCall) => string)
+  headers?: Record<string, string>
+}
+
+export interface MockedCall {
   method: string
   url: string
   headers: Record<string, string | string[] | undefined>
 }
 
-export async function mocked(runnable: (bee: Bee) => Promise<void>): Promise<MockedCall[]> {
+export async function mocked(
+  runnable: (bee: Bee) => Promise<void>,
+  extraResponses: Record<string, MockedResponse> = {},
+): Promise<MockedCall[]> {
   const calls: MockedCall[] = []
 
   return new Promise(resolve => {
     const server = createServer((req, res) => {
       const identifier = (req.method || 'GET') + ' ' + (req.url || '/')
-      calls.push({ method: req.method || 'GET', url: req.url || '/', headers: req.headers })
+      const call = { method: req.method || 'GET', url: req.url || '/', headers: req.headers }
+      calls.push(call)
+
+      const extra = extraResponses[identifier]
+
+      if (extra) {
+        res.writeHead(200, { 'content-type': 'application/json', ...extra.headers })
+        res.end(typeof extra.body === 'function' ? extra.body(call) : extra.body)
+
+        return
+      }
 
       const response = responses.get(identifier)
 

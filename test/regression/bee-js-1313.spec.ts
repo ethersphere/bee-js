@@ -24,6 +24,7 @@ test('bee-js/1313 - an UploadResult can be faked with an exported Optional', () 
   const result: UploadResult = {
     reference: new Reference(new Uint8Array(32)),
     historyAddress: Optional.empty(),
+    encryptionForced: false,
   }
 
   expect(() => result.historyAddress.getOrThrow()).toThrow('Optional.value is empty')

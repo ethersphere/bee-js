@@ -1,4 +1,4 @@
-import { BatchId, Bytes, Reference } from '@ethersphere/core-sdk'
+import { type ActReference, BatchId, Bytes, Reference } from '@ethersphere/core-sdk'
 import { Optional } from '../utils/optional.js'
 import { Readable } from 'stream'
 import {
@@ -11,7 +11,7 @@ import {
   FileUploadOptions,
   UploadResult,
 } from '../types/index.js'
-import { UploadResultBody } from '../types/schema/upload.js'
+import { parseUploadReference } from '../types/schema/upload.js'
 import { assertCollection } from '../utils/collection.js'
 import { prepareRequestHeaders, readFileHeaders, readFileInformation } from '../utils/headers.js'
 import { http } from '../utils/http.js'
@@ -31,7 +31,7 @@ export async function uploadFile(
   postageBatchId: BatchId,
   name?: string,
   options?: FileUploadOptions,
-): Promise<UploadResult> {
+): Promise<UploadResult<Reference | ActReference>> {
   if (isReadable(data) && !options?.contentType) {
     if (!options) {
       options = {}
@@ -48,14 +48,15 @@ export async function uploadFile(
     responseType: 'json',
   })
 
-  const body = UploadResultBody.parse(response.data)
+  const reference = parseUploadReference(response.data, options?.act)
 
   return {
-    reference: body.reference,
+    reference,
     tagUid: response.headers['swarm-tag'] ? makeTagUid(response.headers['swarm-tag']) : undefined,
     historyAddress: response.headers['swarm-act-history-address']
       ? Optional.of(new Reference(response.headers['swarm-act-history-address']))
       : Optional.empty(),
+    encryptionForced: response.headers['swarm-encryption-forced'] === 'true',
   }
 }
 
@@ -97,7 +98,7 @@ export async function probeFile(
 
 export async function downloadFileReadable(
   requestOptions: BeeRequestOptions,
-  reference: Reference,
+  reference: Reference | ActReference,
   path = '',
   options?: DownloadOptions,
 ): Promise<FileData<ReadableStream<Uint8Array>>> {
@@ -126,17 +127,18 @@ export async function uploadCollection(
   collection: Collection,
   postageBatchId: BatchId,
   options?: CollectionUploadOptions,
-): Promise<UploadResult> {
+): Promise<UploadResult<Reference | ActReference>> {
   assertCollection(collection)
   const response = await uploadTar(requestOptions, collection, postageBatchId, options)
 
-  const body = UploadResultBody.parse(response.data)
+  const reference = parseUploadReference(response.data, options?.act)
 
   return {
-    reference: body.reference,
+    reference,
     tagUid: response.headers['swarm-tag'] ? makeTagUid(response.headers['swarm-tag']) : undefined,
     historyAddress: response.headers['swarm-act-history-address']
       ? Optional.of(new Reference(response.headers['swarm-act-history-address']))
       : Optional.empty(),
+    encryptionForced: response.headers['swarm-encryption-forced'] === 'true',
   }
 }
