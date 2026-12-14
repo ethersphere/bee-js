@@ -1,6 +1,36 @@
 # Changelog
 
 
+## [14.0.0](https://github.com/ethersphere/bee-js/compare/v13.2.0...v14.0.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* upgrade @ethersphere/core-sdk to 2.0.0 ([#1315](https://github.com/ethersphere/bee-js/issues/1315))
+
+### Features
+
+* add codemod for v14 ([#1317](https://github.com/ethersphere/bee-js/issues/1317)) ([e781258](https://github.com/ethersphere/bee-js/commit/e781258881e7a6c67908fa05229a972de389931f))
+* add resend with fee bump and gas price options ([#1309](https://github.com/ethersphere/bee-js/issues/1309)) ([9ca3826](https://github.com/ethersphere/bee-js/commit/9ca382602c215bcb9b97cf809662b0d25d393538))
+* add tag paging by uid and file probe ([#1311](https://github.com/ethersphere/bee-js/issues/1311)) ([ff6bb83](https://github.com/ethersphere/bee-js/commit/ff6bb83b94fa41868db68d7ff667bee2754d8046))
+* connect to nodes via their underlay ([#1319](https://github.com/ethersphere/bee-js/issues/1319)) ([335fca1](https://github.com/ethersphere/bee-js/commit/335fca12df2aa29ed097220924f0817a8e639f39))
+* pubsub ([#1285](https://github.com/ethersphere/bee-js/issues/1285)) ([db70706](https://github.com/ethersphere/bee-js/commit/db70706798760d5eac0a56387c918899fc952808))
+* support chunk streams via websocket ([#1324](https://github.com/ethersphere/bee-js/issues/1324)) ([36dc8ee](https://github.com/ethersphere/bee-js/commit/36dc8ee050e018910484588ea97d8dad902c9e23))
+* support fee priority on transaction options ([#1310](https://github.com/ethersphere/bee-js/issues/1310)) ([1b3af9e](https://github.com/ethersphere/bee-js/commit/1b3af9e848cc3f3ecc68ba041c6b48cec74cbead))
+* support the after option for feeds ([#1321](https://github.com/ethersphere/bee-js/issues/1321)) ([5c7ad96](https://github.com/ethersphere/bee-js/commit/5c7ad96c6501814ae3f8fcdf512b361d7b041896))
+* support version 1 ACT references ([#1325](https://github.com/ethersphere/bee-js/issues/1325)) ([e545670](https://github.com/ethersphere/bee-js/commit/e545670ca847e2144ab1320c36e52d8291555d1b))
+* update pubsub implementation based on bee pr ([#1304](https://github.com/ethersphere/bee-js/issues/1304)) ([8b336cd](https://github.com/ethersphere/bee-js/commit/8b336cd10ceff7e82be7981809b9a2aee87ddfbb))
+* upgrade @ethersphere/core-sdk to 2.0.0 ([#1315](https://github.com/ethersphere/bee-js/issues/1315)) ([0500326](https://github.com/ethersphere/bee-js/commit/05003264851217ca98f32ba64db921c38d008de4))
+
+
+### Bug Fixes
+
+* allow disabling erasure coding with off level ([#1320](https://github.com/ethersphere/bee-js/issues/1320)) ([e34b2ba](https://github.com/ethersphere/bee-js/commit/e34b2babdf4f52a98a38fde4e4ff9a5597fb605e))
+* export Optional and feed/postage types used in public signatures ([#1314](https://github.com/ethersphere/bee-js/issues/1314)) ([1098223](https://github.com/ethersphere/bee-js/commit/10982237aabea1cd16605faf89ed42739d02e981))
+* extend retrievability check to http 503 ([#1330](https://github.com/ethersphere/bee-js/issues/1330)) ([146e02e](https://github.com/ethersphere/bee-js/commit/146e02eedf9777a45d229ba2c756bef82ba1c1bb))
+* send swarm-only-root-chunk as header ([#1322](https://github.com/ethersphere/bee-js/issues/1322)) ([9a43a85](https://github.com/ethersphere/bee-js/commit/9a43a85b005b4d46a0a1c7f605b94f7db4d5cd68))
+* send the pss recipient as hex and timeoutMs as a duration ([#1333](https://github.com/ethersphere/bee-js/issues/1333)) ([710b145](https://github.com/ethersphere/bee-js/commit/710b14586311e74e92e624175b68b8ddc41c309f))
+
 ## [13.2.0](https://github.com/ethersphere/bee-js/compare/v13.1.0...v13.2.0) (2026-10-15)
 
 
