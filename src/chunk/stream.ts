@@ -1,11 +1,10 @@
 import { BatchId, Reference } from '@ethersphere/core-sdk'
 import type { Chunk as ContentAddressedChunk, SplitChunk } from '@ethersphere/core-sdk'
 import type { EnvelopeWithBatchId } from '../types/index.js'
-import { whereAmI } from '../utils/environment.js'
 import { BeeArgumentError, BeeError } from '../utils/error.js'
 import { isEnvelopeWithBatchId } from '../utils/headers.js'
 import { convertEnvelopeToMarshaledStamp } from '../utils/stamps.js'
-import WebSocket from '../utils/websocket.js'
+import { openWebSocket } from '../utils/websocket.js'
 import type { SingleOwnerChunk } from './soc.js'
 import {
   ChunkStreamCache,
@@ -121,10 +120,7 @@ export async function openChunkStream(
 
   const query = options.cache === undefined ? '' : `?cache=${options.cache}`
   const streamUrl = `${url.replace(/^http/i, 'ws')}/${CHUNK_STREAM_ENDPOINT}${query}`
-  const ws =
-    whereAmI() === 'browser'
-      ? new WebSocket(streamUrl, [CHUNK_STREAM_SUBPROTOCOL])
-      : new WebSocket(streamUrl, [CHUNK_STREAM_SUBPROTOCOL], { headers })
+  const ws = openWebSocket(streamUrl, [CHUNK_STREAM_SUBPROTOCOL], headers)
   ws.binaryType = 'arraybuffer'
 
   await new Promise<void>((resolve, reject) => {
@@ -147,8 +143,14 @@ export async function openChunkStream(
   return new ChunkStream(ws, options)
 }
 
+// The WebSocket in Node.js 24 and browsers gives no reason for a failed handshake, so an old node
+// cannot be told apart from an unreachable one.
 function hint(message: string | undefined): string {
-  return message?.includes('subprotocol') ? '. The chunk stream requires Bee 2.8.4 or newer.' : ''
+  if (!message) {
+    return '. Check that the node is reachable; the chunk stream requires Bee 2.8.4 or newer.'
+  }
+
+  return message.includes('protocol') ? '. The chunk stream requires Bee 2.8.4 or newer.' : ''
 }
 
 function validateOptions(options: ChunkStreamOptions): void {
