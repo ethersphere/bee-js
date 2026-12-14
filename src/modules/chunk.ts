@@ -1,5 +1,6 @@
 import { BatchId, Chunk as ContentAddressedChunk, Identifier, Reference, Signature, Span } from '@ethersphere/core-sdk'
 import { SingleOwnerChunk } from '../chunk/soc.js'
+import { ChunkStream, ChunkStreamOptions, openChunkStream } from '../chunk/stream.js'
 import type { BeeRequestOptions, ChunkUploadOptions, DownloadOptions, EnvelopeWithBatchId } from '../types/index.js'
 import { CHUNK_SIZE, UploadResult } from '../types/index.js'
 import { BeeArgumentError } from '../utils/error.js'
@@ -76,5 +77,33 @@ export class Chunk {
     }
 
     return api.download(this.context.getRequestOptionsForCall(requestOptions), ref, options)
+  }
+
+  /**
+   * Opens a WebSocket stream to the node's `/chunks/stream` endpoint, over which chunk downloads
+   * and uploads are pipelined on one connection. Requires Bee 2.8.4 or newer.
+   *
+   * Uploads on the stream are always direct: {@link ChunkStream.put} resolves once the node has
+   * pushed the chunk to the network.
+   *
+   * In browsers, the `headers` of the request options are not sent, because browsers cannot set
+   * WebSocket headers.
+   *
+   * @example
+   * ```ts
+   * const stream = await bee.chunk.openStream({ postageBatchId })
+   *
+   * await stream.put(chunk)
+   * const data = await stream.get(chunk.address)
+   *
+   * await stream.close()
+   * ```
+   *
+   * @param options Default batch for uploads, caching, and how many requests may wait for a reply.
+   * @param requestOptions Options for the connection request, such as headers (Node.js only).
+   * @throws BeeError when the node does not support the stream protocol.
+   */
+  async openStream(options?: ChunkStreamOptions, requestOptions?: BeeRequestOptions): Promise<ChunkStream> {
+    return openChunkStream(this.context.url, this.context.getRequestOptionsForCall(requestOptions).headers, options)
   }
 }
