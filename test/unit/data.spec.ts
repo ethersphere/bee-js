@@ -1,4 +1,4 @@
-import { prepareWebsocketData } from '../../src/utils/data.browser'
+import { prepareWebsocketData } from '../../src/utils/data'
 
 test('prepareWebsocketData: string encodes to Uint8Array', async () => {
   const result = await prepareWebsocketData('hello')
@@ -17,8 +17,7 @@ test('prepareWebsocketData: Blob reads via Response.arrayBuffer', async () => {
   expect(result).toEqual(new TextEncoder().encode('world'))
 })
 
-test('prepareWebsocketData: Buffer is not handled (browser variant)', async () => {
-  // The node variant handles Buffer; the browser variant does not.
+test('prepareWebsocketData: Buffer is not a WebSocket message type', async () => {
   const nodeBuf = Buffer.from('test')
   await expect(prepareWebsocketData(nodeBuf as unknown as ArrayBuffer)).rejects.toThrow(TypeError)
 })

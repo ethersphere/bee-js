@@ -12,10 +12,10 @@ import {
   makeBpsChunk,
   verifyBpsChunk,
 } from '@ethersphere/core-sdk'
-import WebSocket from '../utils/websocket.js'
 import { BpsCloseCode } from '../types/index.js'
 import type { BpsCloseEvent, BpsMessageHandler, BpsPublisher, BpsSubscription } from '../types/index.js'
 import { BeeArgumentError, BeeError } from '../utils/error.js'
+import { webSocketErrorMessage } from '../utils/websocket-error.js'
 
 export interface BpsSocket {
   ws: WebSocket
@@ -67,7 +67,7 @@ function assertValidRoster(principal: EthAddress, publishers: (EthAddress | Uint
   }
 }
 
-function toCloseEvent(event: WebSocket.CloseEvent): BpsCloseEvent {
+function toCloseEvent(event: CloseEvent): BpsCloseEvent {
   return { code: event.code, reason: event.reason, ended: event.code === BpsCloseCode.EndOfStream }
 }
 
@@ -120,7 +120,7 @@ export function subscribe(
   }
   ws.onerror = event => {
     if (!socket.isCancelled()) {
-      channel.handler.onError(new BeeError(event.message), subscription)
+      channel.handler.onError(new BeeError(webSocketErrorMessage(event)), subscription)
     }
   }
   ws.onclose = event => {
@@ -283,9 +283,9 @@ export async function publish(
       }
 
       if (ready) {
-        channel.handler?.onError(new BeeError(event.message), publisher)
+        channel.handler?.onError(new BeeError(webSocketErrorMessage(event)), publisher)
       } else {
-        fail(new BeeError(event.message))
+        fail(new BeeError(webSocketErrorMessage(event)))
       }
     }
     ws.onclose = event => {

@@ -1,5 +1,5 @@
-import { whereAmI } from '../utils/environment.js'
-import WebSocket from '../utils/websocket.js'
+import { openWebSocket } from '../utils/websocket.js'
+import { webSocketErrorMessage } from '../utils/websocket-error.js'
 import {
   BatchId,
   BpsPosition,
@@ -107,7 +107,7 @@ export class Messaging {
     }
     ws.onerror = event => {
       if (!this.isCancelled(ws)) {
-        handler.onError(new BeeError(event.message), subscription)
+        handler.onError(new BeeError(webSocketErrorMessage(event)), subscription)
       }
     }
     ws.onclose = () => {
@@ -264,7 +264,7 @@ export class Messaging {
     }
     ws.onerror = event => {
       if (!this.isCancelled(ws)) {
-        handler.onError(new BeeError(event.message), subscription)
+        handler.onError(new BeeError(webSocketErrorMessage(event)), subscription)
       }
     }
     ws.onclose = () => {
@@ -368,13 +368,7 @@ export class Messaging {
   private openWebSocket(path: string): WebSocket {
     const wsUrl = this.context.url.replace(/^http/i, 'ws')
 
-    if (whereAmI() === 'browser') {
-      return new WebSocket(`${wsUrl}/${path}`)
-    }
-
-    return new WebSocket(`${wsUrl}/${path}`, {
-      headers: this.context.getRequestOptionsForCall().headers,
-    })
+    return openWebSocket(`${wsUrl}/${path}`, [], this.context.getRequestOptionsForCall().headers)
   }
 
   private readonly cancelled = new WeakSet<WebSocket>()
@@ -384,11 +378,7 @@ export class Messaging {
       if (!this.cancelled.has(ws)) {
         this.cancelled.add(ws)
 
-        if (ws.terminate) {
-          ws.terminate()
-        } else {
-          ws.close()
-        }
+        ws.close()
       }
     }
   }
