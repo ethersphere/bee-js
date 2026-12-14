@@ -73,6 +73,9 @@ beforeEach(() => {
 })
 
 afterAll(async () => {
+  // Since undici 7.30.4 (Node.js 24.24), the built-in WebSocket keeps the connection open after it rejects a
+  // 101 response, as when the node selects no subprotocol, so the server closes what is left.
+  for (const client of server.clients) client.terminate()
   await new Promise(resolve => server.close(resolve))
 })
 
