@@ -11,6 +11,17 @@ export type { ChunkSplitterOptions, SplitChunk } from '@ethersphere/core-sdk'
 export declare class MantarayNode {
   readonly core: import('@ethersphere/core-sdk').MantarayNode
   saveRecursively(bee: unknown, postageBatchId: string): Promise<unknown>
+}
+export interface UploadResult<R = import('@ethersphere/core-sdk').Reference> {
+  reference: R
+  historyAddress: unknown
+}
+export declare class Feed {
+  createManifest(postageBatchId: string, topic: string, owner: string, options?: { act?: boolean }): Promise<UploadResult>
+}
+export declare class Bee {
+  constructor(url: string)
+  readonly feed: Feed
 }`
 
 const HELPERS = `declare function upload(data: Uint8Array): Promise<void>
@@ -325,4 +336,78 @@ const tree = new ChunkSplitter(onBatch)
 `
 
   expect(runTransform(source)).toBeNull()
+})
+
+const FEED = `import { Bee } from '@ethersphere/bee-js'
+declare const batch: string
+declare const topic: string
+declare const owner: string
+const bee = new Bee('http://localhost:1633')
+`
+
+test('narrows an awaited createManifest to its reference', () => {
+  const result = migrate(`${FEED}
+const manifest = await bee.feed.createManifest(batch, topic, owner)
+console.log(manifest.toHex())
+`)
+
+  expect(result).toContain('const manifest = (await bee.feed.createManifest(batch, topic, owner)).reference')
+  expect(typeErrors(result)).toEqual([])
+})
+
+test('narrows a returned createManifest promise with then', () => {
+  const result = migrate(`import { Bee, Reference } from '@ethersphere/bee-js'
+
+function makeManifest(bee: Bee, batch: string, topic: string, owner: string): Promise<Reference> {
+  return bee.feed.createManifest(batch, topic, owner, { act: false })
+}
+`)
+
+  expect(result).toContain(
+    'return bee.feed.createManifest(batch, topic, owner, { act: false }).then(({ reference }) => reference)',
+  )
+  expect(typeErrors(result)).toEqual([])
+})
+
+test('resolves the Feed namespace through the type checker', () => {
+  const result = migrate(`import { Feed } from '@ethersphere/bee-js'
+
+async function makeManifest(feed: Feed) {
+  const manifest = await feed.createManifest('batch', 'topic', 'owner')
+
+  return manifest.toHex()
+}
+`)
+
+  expect(result).toContain(`const manifest = (await feed.createManifest('batch', 'topic', 'owner')).reference`)
+  expect(typeErrors(result)).toEqual([])
+})
+
+test('leaves createManifest calls already written for v14 alone', () => {
+  expect(
+    runTransform(`${FEED}
+const a = (await bee.feed.createManifest(batch, topic, owner)).reference
+const { reference, historyAddress } = await bee.feed.createManifest(batch, topic, owner, { act: true })
+const c = bee.feed.createManifest(batch, topic, owner).then(({ reference }) => reference)
+console.log(a, reference, historyAddress, c)
+`),
+  ).toBeNull()
+})
+
+test('leaves a createManifest whose result is discarded alone', () => {
+  expect(
+    runTransform(`${FEED}
+await bee.feed.createManifest(batch, topic, owner)
+void bee.feed.createManifest(batch, topic, owner)
+`),
+  ).toBeNull()
+})
+
+test('ignores a createManifest that does not belong to bee-js', () => {
+  expect(
+    runTransform(`declare const other: { feed: { createManifest(a: string): Promise<string> } }
+const manifest = await other.feed.createManifest('x')
+console.log(manifest)
+`),
+  ).toBeNull()
 })
