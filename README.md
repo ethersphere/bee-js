@@ -9,7 +9,7 @@
 
 > JavaScript SDK for the Swarm decentralised storage.
 
-> Supports Node.js 18+, Vite and Webpack.
+> Supports Node.js 22+, Vite and Webpack.
 
 > Write your code in CJS, MJS or TypeScript.
 
