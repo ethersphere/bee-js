@@ -2,7 +2,7 @@
 // Run `npm run generate:version` to regenerate.
 
 /** Exact supported Bee version, including the commit hash suffix. */
-export const SUPPORTED_BEE_VERSION_EXACT = '2.8.4-rc2-e4ce923f'
+export const SUPPORTED_BEE_VERSION_EXACT = '2.8.4-1e2944ec'
 
 /** Supported Bee version without the commit hash suffix. */
 export const SUPPORTED_BEE_VERSION = SUPPORTED_BEE_VERSION_EXACT.split('-')[0]
