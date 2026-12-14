@@ -1,9 +1,8 @@
 import { type ActReference, BatchId, EthAddress, FeedIndex, PrivateKey, Reference, Topic } from '@ethersphere/core-sdk'
-import { getDeep } from '../utils/object.js'
 import { createFeedManifest, fetchLatestFeedUpdate } from '../api/feed.js'
 import type { FeedPayloadResult } from '../api/feed.js'
 import { makeFeedReader, makeFeedWriter } from '../feed/index.js'
-import { areAllSequentialFeedsUpdateRetrievable } from '../feed/retrievable.js'
+import { areAllSequentialFeedsUpdateRetrievable, isNotRetrievableError } from '../feed/retrievable.js'
 import type { BeeRequestOptions, DownloadOptions, FeedReader, FeedWriter } from '../types/index.js'
 import { UploadOptions, UploadResult } from '../types/index.js'
 import { DownloadOptionsSchema, UploadOptionsSchema } from '../utils/schema.js'
@@ -159,9 +158,7 @@ export class Feed {
 
         return true
       } catch (e: unknown) {
-        const status = getDeep(e, 'status')
-
-        if (status === 404 || status === 500) {
+        if (isNotRetrievableError(e)) {
           return false
         }
 
