@@ -19,7 +19,7 @@ export {
   Topic,
   TransactionId,
 } from '@ethersphere/core-sdk'
-export type { Chunk } from '@ethersphere/core-sdk'
+export type { Chunk, ChunkSplitterOptions, SplitChunk } from '@ethersphere/core-sdk'
 export type { FeedPayloadResult, FeedReferenceResult, FeedUpdateHeaders, FeedUpdateOptions } from './api/feed.js'
 export type { SingleOwnerChunk } from './chunk/soc.js'
 export { ChunkStream, ChunkStreamError, ChunkStreamStatus, CHUNK_STREAM_SUBPROTOCOL } from './chunk/stream.js'
