@@ -4,14 +4,14 @@ import { Bee } from '../bee.js'
 import { BeeRequestOptions, DownloadOptions } from '../types/index.js'
 import { getFeedUpdateChunkReference } from './index.js'
 
-/**
- * Function that checks if a chunk is retrievable by actually downloading it.
- * The /stewardship/{reference} endpoint does not support verification of chunks, but only manifest's references.
- *
- * @param bee
- * @param ref
- * @param options
- */
+// Bee before 2.8.4 answers 500 when no peer can serve the content, 2.8.4 and later answer 503
+const NOT_RETRIEVABLE_STATUSES: unknown[] = [404, 500, 503]
+
+export function isNotRetrievableError(error: unknown): boolean {
+  return NOT_RETRIEVABLE_STATUSES.includes(getDeep(error, 'status'))
+}
+
+// Downloads the chunk because /stewardship only verifies manifest references
 async function isChunkRetrievable(
   bee: Bee,
   reference: Reference,
@@ -23,9 +23,7 @@ async function isChunkRetrievable(
 
     return true
   } catch (e: unknown) {
-    const status = getDeep(e, 'status')
-
-    if (status === 404 || status === 500) {
+    if (isNotRetrievableError(e)) {
       return false
     }
 
@@ -33,13 +31,6 @@ async function isChunkRetrievable(
   }
 }
 
-/**
- * Creates array of references for all sequence updates chunk up to the given index.
- *
- * @param owner
- * @param topic
- * @param index
- */
 function getAllSequenceUpdateReferences(owner: EthAddress, topic: Topic, index: FeedIndex): Reference[] {
   const count = index.toBigInt()
   const updateReferences: Reference[] = []
